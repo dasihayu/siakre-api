@@ -9,6 +9,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+function prodiTestUpps(): Upps
+{
+    $pt = PerguruanTinggi::create(['kode_pt' => 'PT-PRODI', 'nama_pt' => 'PT Prodi']);
+
+    return Upps::create([
+        'id_pt' => $pt->id,
+        'kode_upps' => 'UPPS-PRODI',
+        'nama_upps' => 'UPPS Prodi',
+        'jenis' => 'Fakultas',
+    ]);
+}
+
 test('unauthenticated user cannot access prodi endpoints', function () {
     $this->getJson('/api/prodi')->assertStatus(401);
 });
@@ -17,8 +29,10 @@ test('authenticated user can list prodi', function () {
     $user = User::factory()->create();
     $token = auth('api')->login($user);
 
-    $pt = PerguruanTinggi::create(['kode_pt' => 'PT001', 'nama_pt' => 'Polines']);
+    $upps = prodiTestUpps();
+
     $prodi = Prodi::create([
+        'id_upps' => $upps->id,
         'kode_prodi' => 'PR01',
         'nama_prodi' => 'Teknik Informatika',
         'akreditasi' => 'Unggul',
@@ -28,16 +42,6 @@ test('authenticated user can list prodi', function () {
         'status_akreditasi' => 'Terakreditasi Unggul',
         'masa_berlaku_akreditasi' => '2028-12-31',
     ]);
-
-    $upps = Upps::create([
-        'id_pt' => $pt->id,
-        'kode_upps' => 'UPPS01',
-        'nama_upps' => 'Jurusan Elektro',
-        'prodi_id' => $prodi->id,
-        'jenis' => 'Jurusan',
-    ]);
-
-    $prodi->update(['id_upps' => $upps->id]);
 
     $response = $this->withHeader('Authorization', "Bearer {$token}")
         ->getJson('/api/prodi');
@@ -56,22 +60,10 @@ test('authenticated user can list prodi', function () {
 test('authenticated user can create prodi with new fields', function () {
     $user = User::factory()->create();
     $token = auth('api')->login($user);
-
-    $pt = PerguruanTinggi::create(['kode_pt' => 'PT001', 'nama_pt' => 'Polines']);
-    $initialProdi = Prodi::create([
-        'kode_prodi' => 'PR-INIT',
-        'nama_prodi' => 'Init Prodi',
-        'akreditasi' => 'A',
-    ]);
-    $upps = Upps::create([
-        'id_pt' => $pt->id,
-        'kode_upps' => 'UPPS01',
-        'nama_upps' => 'Jurusan Elektro',
-        'prodi_id' => $initialProdi->id,
-        'jenis' => 'Jurusan',
-    ]);
+    $upps = prodiTestUpps();
 
     $payload = [
+        'id_upps' => $upps->id,
         'kode_prodi' => 'PR02',
         'nama_prodi' => 'Sistem Informasi',
         'akreditasi' => 'Baik Sekali',
@@ -80,7 +72,6 @@ test('authenticated user can create prodi with new fields', function () {
         'tanggal_sk_pendirian' => '2021-05-10',
         'status_akreditasi' => 'Terakreditasi',
         'masa_berlaku_akreditasi' => '2026-05-10',
-        'id_upps' => $upps->id,
     ];
 
     $response = $this->withHeader('Authorization', "Bearer {$token}")
@@ -106,6 +97,19 @@ test('authenticated user can create prodi with new fields', function () {
         'status_akreditasi' => 'Terakreditasi',
         'id_upps' => $upps->id,
     ]);
+
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->postJson('/api/prodi', [
+            'id_upps' => $upps->id,
+            'kode_prodi' => 'PR02B',
+            'nama_prodi' => 'Teknik Komputer',
+            'akreditasi' => 'Baik',
+        ])
+        ->assertCreated();
+
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->getJson("/api/upps/{$upps->id}")
+        ->assertJsonCount(2, 'data.prodis');
 });
 
 test('system blocks creation of duplicate kode prodi', function () {
@@ -154,6 +158,7 @@ test('authenticated user can view detail of prodi', function () {
     $token = auth('api')->login($user);
 
     $prodi = Prodi::create([
+        'id_upps' => prodiTestUpps()->id,
         'kode_prodi' => 'PR03',
         'nama_prodi' => 'Teknik Komputer',
         'akreditasi' => 'Baik',
@@ -180,24 +185,25 @@ test('authenticated user can update prodi', function () {
     $user = User::factory()->create();
     $token = auth('api')->login($user);
 
-    $pt = PerguruanTinggi::create(['kode_pt' => 'PT001', 'nama_pt' => 'Polines']);
+    $upps = prodiTestUpps();
     $prodi = Prodi::create([
+        'id_upps' => $upps->id,
         'kode_prodi' => 'PR04',
         'nama_prodi' => 'Nama Lama',
         'akreditasi' => 'Baik',
         'jenjang' => 'D3',
     ]);
 
-    $upps = Upps::create([
-        'id_pt' => $pt->id,
+    $newUpps = Upps::create([
+        'id_pt' => $upps->id_pt,
         'kode_upps' => 'UPPS02',
         'nama_upps' => 'Jurusan Baru',
-        'prodi_id' => $prodi->id,
         'jenis' => 'Jurusan',
     ]);
 
     $response = $this->withHeader('Authorization', "Bearer {$token}")
         ->putJson("/api/prodi/{$prodi->id}", [
+            'id_upps' => $newUpps->id,
             'kode_prodi' => 'PR04',
             'nama_prodi' => 'Nama Baru',
             'akreditasi' => 'Unggul',
@@ -206,7 +212,6 @@ test('authenticated user can update prodi', function () {
             'tanggal_sk_pendirian' => '2022-02-02',
             'status_akreditasi' => 'Terakreditasi Unggul',
             'masa_berlaku_akreditasi' => '2027-02-02',
-            'id_upps' => $upps->id,
         ]);
 
     $response->assertStatus(200)
@@ -218,6 +223,7 @@ test('authenticated user can update prodi', function () {
                 'nama_prodi' => 'Nama Baru',
                 'jenjang' => 'D4',
                 'status_akreditasi' => 'Terakreditasi Unggul',
+                'id_upps' => $newUpps->id,
             ],
         ]);
 
@@ -226,7 +232,7 @@ test('authenticated user can update prodi', function () {
         'nama_prodi' => 'Nama Baru',
         'jenjang' => 'D4',
         'sk_pendirian' => 'SK-UPDATE-004',
-        'id_upps' => $upps->id,
+        'id_upps' => $newUpps->id,
     ]);
 });
 
@@ -262,6 +268,7 @@ test('authenticated user can delete prodi when not linked', function () {
     $token = auth('api')->login($user);
 
     $prodi = Prodi::create([
+        'id_upps' => prodiTestUpps()->id,
         'kode_prodi' => 'PR99',
         'nama_prodi' => 'Prodi Hapus',
         'akreditasi' => 'C',

@@ -18,25 +18,30 @@ class Upps extends Model
         'kode_upps',
         'nama_upps',
         'pimpinan_upps',
-        'prodi_id',
         'jenis',
     ];
 
-    // Relasi ke Perguruan Tinggi
+    /**
+     * Relasi ke Perguruan Tinggi
+     */
     public function perguruanTinggi(): BelongsTo
     {
         return $this->belongsTo(PerguruanTinggi::class, 'id_pt');
     }
 
-    // Relasi ke Prodi lama (1 UPPS berelasi ke prodi_id)
-    public function prodi(): BelongsTo
-    {
-        return $this->belongsTo(Prodi::class, 'prodi_id');
-    }
-
-    // Relasi 1 UPPS menaungi banyak Prodi baru via id_upps
+    /**
+     * Relasi 1 UPPS menaungi banyak Program Studi via id_upps
+     */
     public function prodis(): HasMany
     {
         return $this->hasMany(Prodi::class, 'id_upps');
+    }
+
+    /**
+     * Relasi ke Anggota UPPS
+     */
+    public function anggotaUpps(): HasMany
+    {
+        return $this->hasMany(AnggotaUpps::class, 'id_upps');
     }
 }

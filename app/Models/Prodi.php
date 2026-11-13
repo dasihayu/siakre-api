@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Prodi extends Model
 {
@@ -43,5 +44,13 @@ class Prodi extends Model
     public function upps(): BelongsTo
     {
         return $this->belongsTo(Upps::class, 'id_upps');
+    }
+
+    /**
+     * Relasi ke Mahasiswa
+     */
+    public function mahasiswa(): HasMany
+    {
+        return $this->hasMany(Mahasiswa::class, 'id_prodi');
     }
 }
