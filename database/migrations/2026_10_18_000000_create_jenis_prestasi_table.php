@@ -6,22 +6,19 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('jenis_prestasi', function (Blueprint $table) {
-            $table->id(); // PK, int
-            $table->foreignId('id_prestasi_mahasiswa')->constrained('prestasi_mahasiswa')->onDelete('restrict'); // FK ke prestasi_mahasiswa
-            $table->string('jenis'); // string, mandatory
+            $table->id();
+            $table->string('kode')->unique(); // Kode unik jenis prestasi
+            $table->string('nama'); // Nama jenis prestasi
+            $table->enum('kategori', ['Akademik', 'Non-Akademik']); // Kategori baku
+            $table->enum('tingkat', ['Internasional', 'Nasional', 'Regional', 'Lokal']); // Tingkat baku
+            $table->boolean('is_active')->default(true); // Status keaktifan
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('jenis_prestasi');

@@ -22,7 +22,7 @@ class JenisPrestasiFactory extends Factory
     public function definition(): array
     {
         return [
-            'kode' => 'JP-' . $this->faker->unique()->numerify('###'),
+            'kode' => 'JP-'.$this->faker->unique()->numerify('###'),
             'nama' => $this->faker->sentence(3),
             'kategori' => $this->faker->randomElement(['Akademik', 'Non-Akademik']),
             'tingkat' => $this->faker->randomElement(['Internasional', 'Nasional', 'Regional', 'Lokal']),

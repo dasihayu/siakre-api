@@ -37,7 +37,7 @@ class AnggotaUppsController extends Controller
 
     public function show(string $id)
     {
-        $anggota = AnggotaUpps::with('upps')->find($id);
+        $anggota = AnggotaUpps::with(['upps', 'parent', 'children'])->find($id);
 
         if (! $anggota) {
             return ApiResponse::error('Data tidak ditemukan', 404);

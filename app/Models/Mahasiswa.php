@@ -27,6 +27,15 @@ class Mahasiswa extends Model
         'negara',
         'asal_sekolah_pt',
         'id_status_terkini',
+        'masa_tunggu_bulan',
+        'tempat_kerja',
+    ];
+
+    protected $casts = [
+        'nim' => 'integer',
+        'tahun_masuk' => 'integer',
+        'masa_studi_bulan' => 'integer',
+        'masa_tunggu_bulan' => 'integer',
     ];
 
     protected $appends = [
