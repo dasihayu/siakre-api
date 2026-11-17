@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('jenis_prestasi')) {
+            return;
+        }
+
         Schema::create('jenis_prestasi', function (Blueprint $table) {
             $table->id();
             $table->string('kode')->unique(); // Kode unik jenis prestasi
