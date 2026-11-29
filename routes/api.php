@@ -237,6 +237,7 @@ Route::middleware(['auth:api'])->group(function () {
     // --- [API-D2] Data Lulusan ---
     Route::get('/lulusan/ringkasan', [LulusanController::class, 'ringkasan']);
     Route::get('/lulusan', [LulusanController::class, 'index']);
+    Route::get('/tracer-study', [LulusanController::class, 'tracerStudy']);
 
     // --- [API-D5] Evidence ke Indikator LAM INFOKOM ---
     Route::get('/evidence-indikator/{id_indikator}', [EvidenceIndikatorController::class, 'show']);

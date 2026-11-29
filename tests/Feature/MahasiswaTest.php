@@ -8,6 +8,7 @@ uses(RefreshDatabase::class);
 
 test('unauthenticated user cannot access mahasiswa endpoints', function () {
     $this->getJson('/api/mahasiswa')->assertStatus(401);
+    $this->getJson('/api/tracer-study')->assertStatus(401);
 });
 
 test('authenticated user can list mahasiswa', function () {
@@ -32,6 +33,57 @@ test('authenticated user can list mahasiswa', function () {
         ]);
 
     expect($response->json('data'))->toHaveCount(1);
+});
+
+test('authenticated user can retrieve tracer study data for graduates', function () {
+    $user = User::factory()->create();
+    $token = auth('api')->login($user);
+
+    Mahasiswa::create([
+        'nim' => 33424110,
+        'nama_mahasiswa' => 'Lulusan Bekerja',
+        'tahun_masuk' => 2020,
+        'jenis_pendaftaran' => 'Reguler',
+        'tanggal_kelulusan' => '2024-08-15',
+        'masa_tunggu_bulan' => 3,
+        'tempat_kerja' => 'PT Contoh',
+    ]);
+
+    Mahasiswa::create([
+        'nim' => 33424111,
+        'nama_mahasiswa' => 'Lulusan Belum Bekerja',
+        'tahun_masuk' => 2020,
+        'jenis_pendaftaran' => 'Reguler',
+        'tanggal_kelulusan' => '2024-09-10',
+        'masa_tunggu_bulan' => null,
+        'tempat_kerja' => null,
+    ]);
+
+    Mahasiswa::create([
+        'nim' => 33424112,
+        'nama_mahasiswa' => 'Mahasiswa Aktif',
+        'tahun_masuk' => 2024,
+        'jenis_pendaftaran' => 'Reguler',
+    ]);
+
+    $response = $this->withHeader('Authorization', "Bearer {$token}")
+        ->getJson('/api/tracer-study');
+
+    $response->assertOk()
+        ->assertJson([
+            'success' => true,
+            'message' => 'Berhasil mengambil data tracer study',
+        ])
+        ->assertJsonPath('data.0.id_mahasiswa', 1)
+        ->assertJsonPath('data.0.masa_tunggu_bulan', 3)
+        ->assertJsonPath('data.0.status_bekerja', true)
+        ->assertJsonPath('data.0.tahun_lulus', 2024)
+        ->assertJsonPath('data.0.kesesuaian_bidang', null)
+        ->assertJsonPath('data.0.jenis_pekerjaan', null)
+        ->assertJsonPath('data.0.evidence', null)
+        ->assertJsonPath('data.1.status_bekerja', false);
+
+    expect($response->json('data'))->toHaveCount(2);
 });
 
 test('authenticated user can create mahasiswa', function () {
