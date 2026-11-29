@@ -29,6 +29,8 @@ class Mahasiswa extends Model
         'id_status_terkini',
         'masa_tunggu_bulan',
         'tempat_kerja',
+        'sudah_bekerja',
+        'sesuai_bidang',
     ];
 
     protected $casts = [
@@ -36,6 +38,9 @@ class Mahasiswa extends Model
         'tahun_masuk' => 'integer',
         'masa_studi_bulan' => 'integer',
         'masa_tunggu_bulan' => 'integer',
+        'tanggal_kelulusan' => 'date',
+        'sudah_bekerja' => 'boolean',
+        'sesuai_bidang' => 'boolean',
     ];
 
     protected $appends = [
@@ -101,5 +106,10 @@ class Mahasiswa extends Model
     public function prestasiMahasiswa(): HasMany
     {
         return $this->hasMany(PrestasiMahasiswa::class, 'id_mahasiswa');
+    }
+
+    public function enrollmentKelas(): HasMany
+    {
+        return $this->hasMany(EnrollmentKelas::class, 'id_mahasiswa');
     }
 }
