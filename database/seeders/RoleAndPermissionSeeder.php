@@ -174,6 +174,7 @@ class RoleAndPermissionSeeder extends Seeder
             'angkatan_kelas',
             'enrollment_kelas',
             'dosen',
+            'user',
         ];
 
         // K2: Sesuai Matriks SSO K2 (Tabel 3 No 3)

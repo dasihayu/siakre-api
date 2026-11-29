@@ -8,9 +8,9 @@ use App\Models\Prodi;
 use App\Models\TahunAkademik;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Facades\DB;
 
 class TahunAkademikController extends Controller
 {
@@ -66,11 +66,11 @@ class TahunAkademikController extends Controller
             $activeStart = intval(substr($activeTa->tahun, 0, 4));
             $currentStart = intval(substr($ta->tahun, 0, 4));
             $diff = $activeStart - $currentStart;
-            
+
             if ($diff > 0) {
-                $labelTs = 'TS-' . $diff;
+                $labelTs = 'TS-'.$diff;
             } elseif ($diff < 0) {
-                $labelTs = 'TS+' . abs($diff);
+                $labelTs = 'TS+'.abs($diff);
             }
         }
 
@@ -125,9 +125,11 @@ class TahunAkademikController extends Controller
             return ApiResponse::success($tahunAkademik, 'Tahun akademik berhasil ditambahkan', 201);
         } catch (ValidationException $e) {
             DB::rollBack();
+
             return ApiResponse::validationError($e->errors(), 'Validasi gagal');
         } catch (\Exception $e) {
             DB::rollBack();
+
             return ApiResponse::error('Gagal menambahkan tahun akademik: '.$e->getMessage(), 500);
         }
     }
@@ -241,9 +243,11 @@ class TahunAkademikController extends Controller
             return ApiResponse::success($tahunAkademik, 'Tahun akademik berhasil diperbarui');
         } catch (ValidationException $e) {
             DB::rollBack();
+
             return ApiResponse::validationError($e->errors(), 'Validasi gagal');
         } catch (\Exception $e) {
             DB::rollBack();
+
             return ApiResponse::error('Gagal memperbarui tahun akademik: '.$e->getMessage(), 500);
         }
     }

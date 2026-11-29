@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 class JenisPrestasiController extends Controller
 {
-// Tampil semua data (Read)
+    // Tampil semua data (Read)
     public function index()
     {
         $data = JenisPrestasi::with(['prestasiMahasiswa'])->get();
@@ -33,7 +33,7 @@ class JenisPrestasiController extends Controller
         return ApiResponse::success($jenis, 'Data Jenis Prestasi berhasil ditambahkan', 201);
     }
 
-// Tampil satu data spesifik
+    // Tampil satu data spesifik
     public function show(string $id)
     {
         $jenis = JenisPrestasi::with(['prestasiMahasiswa'])->find($id);
@@ -55,7 +55,7 @@ class JenisPrestasiController extends Controller
         }
 
         $validated = $request->validate([
-            'kode' => 'required|string|unique:jenis_prestasi,kode,' . $id,
+            'kode' => 'required|string|unique:jenis_prestasi,kode,'.$id,
             'nama' => 'required|string|max:255',
             'kategori' => 'required|in:Akademik,Non-Akademik',
             'tingkat' => 'required|in:Internasional,Nasional,Regional,Lokal',

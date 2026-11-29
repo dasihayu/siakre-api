@@ -7,4 +7,3 @@ enum StatusKurikulum: string
     case AKTIF = 'Aktif';
     case ARSIP = 'Arsip';
 }
-

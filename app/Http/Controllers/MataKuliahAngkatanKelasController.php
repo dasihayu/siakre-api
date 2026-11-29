@@ -10,7 +10,16 @@ class MataKuliahAngkatanKelasController extends Controller
 {
     public function index(Request $request)
     {
-        $query = MataKuliahAngkatanKelas::with(['enrollmentMataKuliah', 'angkatanKelas']);
+        $query = MataKuliahAngkatanKelas::with([
+            'enrollmentMataKuliah.mataKuliah',
+            'enrollmentMataKuliah.tahunAkademik',
+            'enrollmentMataKuliah.dosen',
+            'angkatanKelas.kelas',
+            'angkatanKelas.angkatan',
+            'angkatanKelas.prodi',
+            'angkatanKelas.tahunAkademik',
+            'dosen',
+        ]);
 
         if ($request->filled('angkatan_kelas_id')) {
             $query->where('angkatan_kelas_id', $request->query('angkatan_kelas_id'));
@@ -30,6 +39,14 @@ class MataKuliahAngkatanKelasController extends Controller
             $query->whereHas('angkatanKelas', fn ($q) => $q->where('tahun_akademik_id', $taId));
         }
 
+        if ($request->filled('dosen_id')) {
+            $dosenId = (int) $request->query('dosen_id');
+            $query->where(function ($q) use ($dosenId) {
+                $q->where('dosen_id', $dosenId)
+                    ->orWhereHas('enrollmentMataKuliah', fn ($emk) => $emk->where('dosen_id', $dosenId));
+            });
+        }
+
         $data = $query->get();
 
         return ApiResponse::success($data, 'Berhasil mengambil data Mata Kuliah Angkatan Kelas');
@@ -37,19 +54,27 @@ class MataKuliahAngkatanKelasController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'enrollment_mata_kuliah_id' => 'required|exists:enrollment_mata_kuliah,id',
             'angkatan_kelas_id' => 'required|exists:angkatan_kelas,id',
+            'dosen_id' => 'nullable|integer|exists:users,id',
         ]);
 
-        $data = MataKuliahAngkatanKelas::create($request->all());
+        $data = MataKuliahAngkatanKelas::create($validated);
+        $data->load(['enrollmentMataKuliah.mataKuliah', 'angkatanKelas.kelas', 'dosen']);
 
         return ApiResponse::success($data, 'Berhasil menambahkan data', 201);
     }
 
     public function show(string $id)
     {
-        $data = MataKuliahAngkatanKelas::with(['enrollmentMataKuliah', 'angkatanKelas'])->find($id);
+        $data = MataKuliahAngkatanKelas::with([
+            'enrollmentMataKuliah.mataKuliah',
+            'enrollmentMataKuliah.tahunAkademik',
+            'enrollmentMataKuliah.dosen',
+            'angkatanKelas.kelas',
+            'dosen',
+        ])->find($id);
 
         return $data ? ApiResponse::success($data, 'Berhasil mengambil detail data') : ApiResponse::error('Data tidak ditemukan', 404);
     }
@@ -61,12 +86,14 @@ class MataKuliahAngkatanKelasController extends Controller
             return ApiResponse::error('Data tidak ditemukan', 404);
         }
 
-        $request->validate([
-            'enrollment_mata_kuliah_id' => 'required|exists:enrollment_mata_kuliah,id',
-            'angkatan_kelas_id' => 'required|exists:angkatan_kelas,id',
+        $validated = $request->validate([
+            'enrollment_mata_kuliah_id' => 'sometimes|required|exists:enrollment_mata_kuliah,id',
+            'angkatan_kelas_id' => 'sometimes|required|exists:angkatan_kelas,id',
+            'dosen_id' => 'nullable|integer|exists:users,id',
         ]);
 
-        $data->update($request->all());
+        $data->update($validated);
+        $data->load(['enrollmentMataKuliah.mataKuliah', 'angkatanKelas.kelas', 'dosen']);
 
         return ApiResponse::success($data, 'Berhasil mengupdate data');
     }

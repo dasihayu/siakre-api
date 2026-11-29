@@ -34,7 +34,7 @@ class UpdateProdiRequest extends FormRequest
             'kode_prodi' => ['required', 'string', Rule::unique('prodi', 'kode_prodi')->ignore($prodiId)],
             'nama_prodi' => ['required', 'string'],
             'akreditasi' => ['nullable', 'string'],
-            'jenjang' => ['required', Rule::enum(JenjangProdi::class)],
+            'jenjang' => ['sometimes', 'required', Rule::enum(JenjangProdi::class)],
             'sk_pendirian' => ['nullable', 'string'],
             'tanggal_sk_pendirian' => ['nullable', 'date'],
             'status_akreditasi' => ['nullable', Rule::enum(StatusAkreditasiProdi::class)],

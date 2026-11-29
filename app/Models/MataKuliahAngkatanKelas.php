@@ -16,7 +16,22 @@ class MataKuliahAngkatanKelas extends Model
     protected $fillable = [
         'enrollment_mata_kuliah_id',
         'angkatan_kelas_id',
+        'dosen_id',
     ];
+
+    protected $appends = [
+        'effective_dosen_id',
+    ];
+
+    public function dosen(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'dosen_id');
+    }
+
+    public function getEffectiveDosenIdAttribute(): ?int
+    {
+        return $this->dosen_id ?? $this->enrollmentMataKuliah?->dosen_id;
+    }
 
     public function enrollmentMataKuliah(): BelongsTo
     {

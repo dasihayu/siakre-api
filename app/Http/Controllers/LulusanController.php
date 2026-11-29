@@ -56,6 +56,93 @@ class LulusanController extends Controller
     }
 
     /**
+     * GET /api/lulusan/summary
+     *
+     * Ringkasan KPI lulusan untuk dashboard:
+     * total lulusan, rata-rata masa tunggu, % bekerja, % sesuai bidang, % lulus tepat waktu.
+     *
+     * Query params: id_prodi, tahun (tahun kelulusan)
+     */
+    public function summary(Request $request)
+    {
+        $query = Mahasiswa::query()->whereNotNull('tanggal_kelulusan');
+
+        if ($request->filled('id_prodi')) {
+            $prodiId = $request->query('id_prodi');
+            $query->whereHas('nilaiMahasiswa.mataKuliahAngkatanKelas.angkatanKelas', function ($q) use ($prodiId) {
+                $q->where('prodi_id', $prodiId);
+            });
+        }
+
+        if ($request->filled('tahun')) {
+            $query->whereYear('tanggal_kelulusan', $request->query('tahun'));
+        }
+
+        $semuaLulusan = $query->with([
+            'nilaiMahasiswa.mataKuliahAngkatanKelas.enrollmentMataKuliah.mataKuliah',
+            'nilaiMahasiswa.tahunAkademik',
+        ])->get();
+
+        $prodiId = $request->query('id_prodi');
+        $formatted = $semuaLulusan->map(fn ($mhs) => $this->formatLulusan($mhs, $prodiId));
+
+        $total = $formatted->count();
+
+        if ($total === 0) {
+            return ApiResponse::success([
+                'total_lulusan' => 0,
+                'rata_rata_masa_tunggu_bulan' => null,
+                'persen_bekerja' => null,
+                'persen_sesuai_bidang' => null,
+                'persen_lulus_tepat_waktu' => null,
+            ], 'Tidak ada data lulusan untuk filter yang diberikan');
+        }
+
+        $tepat = $formatted->filter(fn ($d) => $d['lulus_tepat_waktu'])->count();
+
+        $totalBekerja = $semuaLulusan->where('sudah_bekerja', true)->count();
+        $totalSesuai = $semuaLulusan->where('sesuai_bidang', true)->count();
+        $totalAdaData = $semuaLulusan->whereNotNull('sudah_bekerja')->count();
+
+        $rataMasaTunggu = round($semuaLulusan->whereNotNull('masa_tunggu_bulan')->avg('masa_tunggu_bulan'), 1) ?: null;
+        $pctBekerja = $totalAdaData > 0 ? round(($totalBekerja / $totalAdaData) * 100, 1) : null;
+        $pctSesuai = $totalBekerja > 0 ? round(($totalSesuai / $totalBekerja) * 100, 1) : null;
+        $pctTepat = round(($tepat / $total) * 100, 1);
+
+        return ApiResponse::success([
+            'total_lulusan' => $total,
+            'rata_rata_masa_tunggu_bulan' => $rataMasaTunggu,
+            'persen_bekerja' => $pctBekerja,
+            'persen_sesuai_bidang' => $pctSesuai,
+            'persen_lulus_tepat_waktu' => $pctTepat,
+        ], 'Berhasil mengambil ringkasan KPI lulusan');
+    }
+
+    /**
+     * GET /api/tracer-study
+     *
+     * Mengembalikan data tracer study untuk mahasiswa yang sudah lulus.
+     */
+    public function tracerStudy()
+    {
+        $tracerStudy = Mahasiswa::query()
+            ->whereNotNull('tanggal_kelulusan')
+            ->orderBy('id')
+            ->paginate(25)
+            ->through(fn (Mahasiswa $mhs) => [
+                'id_mahasiswa' => $mhs->id,
+                'masa_tunggu_bulan' => $mhs->masa_tunggu_bulan,
+                'status_bekerja' => filled($mhs->tempat_kerja),
+                'kesesuaian_bidang' => null,
+                'jenis_pekerjaan' => null,
+                'tahun_lulus' => Carbon::parse($mhs->tanggal_kelulusan)->year,
+                'evidence' => null,
+            ]);
+
+        return ApiResponse::success($tracerStudy, 'Berhasil mengambil data tracer study');
+    }
+
+    /**
      * GET /api/lulusan/ringkasan
      *
      * Mengembalikan statistik agregat lulusan: total, rata-rata masa studi,

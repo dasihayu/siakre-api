@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('tahun', 20); // Contoh: "2026/2027"
             // Diubah menggunakan enum agar sesuai dengan pilihan tugas: Ganjil, Genap
-            $table->enum('semester', ['Ganjil', 'Genap'])->default('Ganjil'); 
+            $table->enum('semester', ['Ganjil', 'Genap'])->default('Ganjil');
             $table->boolean('is_active')->default(false); // Default false agar tidak bentrok saat input baru
             $table->timestamps();
 
