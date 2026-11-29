@@ -195,8 +195,10 @@ Route::middleware(['auth:api'])->group(function () {
     Route::put('/status-mahasiswa/{id}', [StatusMahasiswaController::class, 'update']);
     Route::delete('/status-mahasiswa/{id}', [StatusMahasiswaController::class, 'destroy']);
 
-    // --- Integrasi Dosen (Eksternal Tridharma) ---
+    // --- Integrasi Dosen (Eksternal Tridharma & Penugasan Mata Kuliah) ---
     Route::get('/dosen', [DosenController::class, 'index']);
+    Route::get('/dosen/mata-kuliah', [DosenController::class, 'myMataKuliah']);
+    Route::get('/dosen/{id}/mata-kuliah', [DosenController::class, 'mataKuliah']);
 
     // --- CRUD Enrollment Mata Kuliah ---
     Route::get('/enrollment-mata-kuliah', [EnrollmentMataKuliahController::class, 'index']);

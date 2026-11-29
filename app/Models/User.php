@@ -183,6 +183,11 @@ class User extends Authenticatable implements JWTSubject
         };
     }
 
+    public function mataKuliahAngkatanKelas(): HasMany
+    {
+        return $this->hasMany(MataKuliahAngkatanKelas::class, 'dosen_id');
+    }
+
     /**
      * Get the attributes that should be cast.
      *
