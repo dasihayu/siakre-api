@@ -9,4 +9,3 @@ enum JenisDokumenBuktiPembelajaran: string
     case PRESENSI = 'Presensi';
     case SOAL_UJIAN = 'Soal Ujian';
 }
-

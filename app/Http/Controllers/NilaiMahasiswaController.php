@@ -26,8 +26,10 @@ class NilaiMahasiswaController extends Controller
     public function index(Request $request)
     {
         $query = NilaiMahasiswa::with([
-            'mataKuliahAngkatanKelas:id,enrollment_mata_kuliah_id,angkatan_kelas_id',
+            'mataKuliahAngkatanKelas:id,enrollment_mata_kuliah_id,angkatan_kelas_id,dosen_id',
+            'mataKuliahAngkatanKelas.dosen:id,name,email',
             'mataKuliahAngkatanKelas.enrollmentMataKuliah:id,mata_kuliah_id,tahun_akademik_id,dosen_id,evidence',
+            'mataKuliahAngkatanKelas.enrollmentMataKuliah.dosen:id,name,email',
             'mataKuliahAngkatanKelas.enrollmentMataKuliah.mataKuliah:id,id_kurikulum,kode_mata_kuliah,nama_mata_kuliah,sks',
             'mataKuliahAngkatanKelas.enrollmentMataKuliah.tahunAkademik:id,tahun,semester,is_active',
             'mataKuliahAngkatanKelas.angkatanKelas:id,kelas_id,angkatan_id,prodi_id,tahun_akademik_id',
@@ -69,6 +71,14 @@ class NilaiMahasiswaController extends Controller
             });
         }
 
+        if ($request->filled('dosen_id')) {
+            $dosenId = (int) $request->query('dosen_id');
+            $query->whereHas('mataKuliahAngkatanKelas', function ($q) use ($dosenId) {
+                $q->where('dosen_id', $dosenId)
+                    ->orWhereHas('enrollmentMataKuliah', fn ($emk) => $emk->where('dosen_id', $dosenId));
+            });
+        }
+
         if ($request->filled('semester')) {
             $semester = $request->query('semester');
             $semesterVal = match (strtolower((string) $semester)) {
@@ -102,7 +112,8 @@ class NilaiMahasiswaController extends Controller
         $hasScopedFilter = $request->filled('mata_kuliah_angkatan_kelas_id')
             || $request->filled('mahasiswa_id')
             || $request->filled('mata_kuliah_id')
-            || $request->filled('angkatan_kelas_id');
+            || $request->filled('angkatan_kelas_id')
+            || $request->filled('dosen_id');
 
         if ($request->filled('per_page')) {
             $perPage = min(500, max(1, (int) $request->query('per_page', 25)));

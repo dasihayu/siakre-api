@@ -2,7 +2,6 @@
 
 use App\Models\Angkatan;
 use App\Models\AngkatanKelas;
-use App\Models\EnrollmentKelas;
 use App\Models\EnrollmentMataKuliah;
 use App\Models\Kelas;
 use App\Models\Kurikulum;
@@ -49,7 +48,7 @@ function setupCourseAndClass(string $kodeMk = 'MK-IMP-01', string $namaKelas = '
         ['kode_mata_kuliah' => $kodeMk],
         [
             'id_kurikulum' => $kurikulum->id,
-            'nama_mata_kuliah' => 'Mata Kuliah Import Test ' . $kodeMk,
+            'nama_mata_kuliah' => 'Mata Kuliah Import Test '.$kodeMk,
             'sks' => 3,
         ]
     );
@@ -116,8 +115,8 @@ test('can import nilai mahasiswa from csv in single class mode', function () {
     $mhs1 = Mahasiswa::create(['nim' => 43325101, 'nama_mahasiswa' => 'Mahasiswa Satu', 'tahun_masuk' => 2025, 'jenis_pendaftaran' => 'Reguler']);
     $mhs2 = Mahasiswa::create(['nim' => 43325102, 'nama_mahasiswa' => 'Mahasiswa Dua', 'tahun_masuk' => 2025, 'jenis_pendaftaran' => 'Reguler']);
 
-    $csvData = "NIM,Nama Mahasiswa,Nilai Angka,Link Nilai,Link Evidence\n" .
-        "43325101,Mahasiswa Satu,85.50,https://docs.google.com/sheet1,https://drive.google.com/ev1\n" .
+    $csvData = "NIM,Nama Mahasiswa,Nilai Angka,Link Nilai,Link Evidence\n".
+        "43325101,Mahasiswa Satu,85.50,https://docs.google.com/sheet1,https://drive.google.com/ev1\n".
         "43325102,Mahasiswa Dua,74.00,https://docs.google.com/sheet2,\n";
 
     $file = UploadedFile::fake()->createWithContent('nilai.csv', $csvData);
@@ -165,7 +164,7 @@ test('can import nilai mahasiswa from xlsx in multi class mode', function () {
     $mhsA = Mahasiswa::create(['nim' => 43325201, 'nama_mahasiswa' => 'Mahasiswa Kelas A', 'tahun_masuk' => 2025, 'jenis_pendaftaran' => 'Reguler']);
     $mhsB = Mahasiswa::create(['nim' => 43325202, 'nama_mahasiswa' => 'Mahasiswa Kelas B', 'tahun_masuk' => 2025, 'jenis_pendaftaran' => 'Reguler']);
 
-    $service = new SpreadsheetService();
+    $service = new SpreadsheetService;
     $headers = ['Kode Mata Kuliah', 'Kelas', 'NIM', 'Nilai Angka'];
     $rows = [
         ['MK-MULTI-01', 'TRK-3A', '43325201', 90.00],
@@ -223,7 +222,7 @@ test('handles data duplication safely: updates existing record when duplicate_ac
         'bobot' => 2.50,
     ]);
 
-    $csvData = "NIM,Nilai Angka\n" .
+    $csvData = "NIM,Nilai Angka\n".
         "43325301,88.00\n";
 
     $file = UploadedFile::fake()->createWithContent('update_nilai.csv', $csvData);
@@ -271,7 +270,7 @@ test('handles data duplication safely: skips existing record when duplicate_acti
         'bobot' => 3.00,
     ]);
 
-    $csvData = "NIM,Nilai Angka\n" .
+    $csvData = "NIM,Nilai Angka\n".
         "43325302,95.00\n";
 
     $file = UploadedFile::fake()->createWithContent('skip_nilai.csv', $csvData);
@@ -317,7 +316,7 @@ test('reports error and aborts when duplicate_action is fail and duplicate exist
         'nilai_angka' => 70.00,
     ]);
 
-    $csvData = "NIM,Nilai Angka\n" .
+    $csvData = "NIM,Nilai Angka\n".
         "43325303,95.00\n";
 
     $file = UploadedFile::fake()->createWithContent('fail_nilai.csv', $csvData);
@@ -341,7 +340,7 @@ test('handles non-existent NIM gracefully in errors list', function () {
     $setup = setupCourseAndClass();
     $mkAk = $setup['mkAk'];
 
-    $csvData = "NIM,Nilai Angka\n" .
+    $csvData = "NIM,Nilai Angka\n".
         "99999999,85.00\n";
 
     $file = UploadedFile::fake()->createWithContent('not_found.csv', $csvData);

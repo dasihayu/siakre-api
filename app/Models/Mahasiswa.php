@@ -5,7 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Mahasiswa extends Model
 {
@@ -15,11 +17,16 @@ class Mahasiswa extends Model
 
     protected $fillable = [
         'nim',
+        'id_prodi',
         'nama_mahasiswa',
         'tahun_masuk',
         'jenis_pendaftaran',
         'tanggal_kelulusan',
         'masa_studi_bulan',
+        'kewarganegaraan',
+        'negara',
+        'asal_sekolah_pt',
+        'id_status_terkini',
         'masa_tunggu_bulan',
         'tempat_kerja',
         'sudah_bekerja',
@@ -39,6 +46,33 @@ class Mahasiswa extends Model
     protected $appends = [
         'nim_display',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $mahasiswa): void {
+            if (! $mahasiswa->tanggal_kelulusan || ! $mahasiswa->tahun_masuk) {
+                $mahasiswa->masa_studi_bulan = null;
+
+                return;
+            }
+
+            $graduation = Carbon::parse($mahasiswa->tanggal_kelulusan);
+            $mahasiswa->masa_studi_bulan = max(
+                0,
+                (($graduation->year - (int) $mahasiswa->tahun_masuk) * 12) + $graduation->month - 1
+            );
+        });
+    }
+
+    public function prodi(): BelongsTo
+    {
+        return $this->belongsTo(Prodi::class, 'id_prodi');
+    }
+
+    public function statusTerkini(): BelongsTo
+    {
+        return $this->belongsTo(StatusMahasiswa::class, 'id_status_terkini');
+    }
 
     public function getNimDisplayAttribute(): string
     {

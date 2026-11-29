@@ -278,12 +278,15 @@ class KelasController extends Controller
             'enrollmentMataKuliah.tahunAkademik',
             'enrollmentMataKuliah.dosen',
             'angkatanKelas',
+            'dosen',
         ])->whereIn('angkatan_kelas_id', $angkatanKelasIds)->get();
 
         $data = $mkAk->map(function ($item) {
             $matkul = $item->enrollmentMataKuliah?->mataKuliah;
             $emk = $item->enrollmentMataKuliah;
-            $dosenName = $emk?->dosen?->name;
+            $dosenObj = $item->dosen ?? $emk?->dosen;
+            $dosenId = $item->dosen_id ?? $emk?->dosen_id;
+            $dosenName = $dosenObj?->name ?? $dosenObj?->nama;
 
             return [
                 'id' => $matkul?->id,
@@ -301,9 +304,10 @@ class KelasController extends Controller
                 'kurikulum' => $matkul?->kurikulum,
                 'tahun_akademik_id' => $emk?->tahun_akademik_id,
                 'tahun_akademik' => $emk?->tahunAkademik,
-                'dosen_id' => $emk?->dosen_id,
+                'dosen_id' => $dosenId,
                 'dosen' => $dosenName,
                 'dosen_pengampu' => $dosenName,
+                'dosen_detail' => $dosenObj,
                 'evidence' => $emk?->evidence,
                 'angkatan_kelas' => $item->angkatanKelas,
                 'mata_kuliah' => $matkul,

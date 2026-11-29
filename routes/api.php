@@ -45,10 +45,13 @@ Route::prefix('auth')->group(function () {
     });
 });
 
+Route::middleware(['auth:api', 'role_or_permission:ADMINISTRATOR|KAPRODI|user.read'])->group(function () {
+    Route::get('/users', [UserController::class, 'index']);
+    Route::get('/users/{user}', [UserController::class, 'show']);
+});
+
 Route::middleware(['auth:api', 'role:ADMINISTRATOR'])->group(function () {
-    Route::get('/users', [UserController::class, 'index'])->middleware('permission:user.read');
     Route::post('/users', [UserController::class, 'store'])->middleware('permission:user.create');
-    Route::get('/users/{user}', [UserController::class, 'show'])->middleware('permission:user.read');
     Route::put('/users/{user}', [UserController::class, 'update'])->middleware('permission:user.update');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('permission:user.delete');
 
@@ -195,8 +198,10 @@ Route::middleware(['auth:api'])->group(function () {
     Route::put('/status-mahasiswa/{id}', [StatusMahasiswaController::class, 'update']);
     Route::delete('/status-mahasiswa/{id}', [StatusMahasiswaController::class, 'destroy']);
 
-    // --- Integrasi Dosen (Eksternal Tridharma) ---
+    // --- Integrasi Dosen (Eksternal Tridharma & Penugasan Mata Kuliah) ---
     Route::get('/dosen', [DosenController::class, 'index']);
+    Route::get('/dosen/mata-kuliah', [DosenController::class, 'myMataKuliah']);
+    Route::get('/dosen/{id}/mata-kuliah', [DosenController::class, 'mataKuliah']);
 
     // --- CRUD Enrollment Mata Kuliah ---
     Route::get('/enrollment-mata-kuliah', [EnrollmentMataKuliahController::class, 'index']);

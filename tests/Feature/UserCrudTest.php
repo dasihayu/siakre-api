@@ -181,11 +181,73 @@ test('administrator can delete a user', function () {
     $this->assertDatabaseMissing('users', ['id' => $targetUser->id]);
 });
 
-test('non-administrator role cannot access user CRUD routes', function () {
+test('kaprodi role can get users list and detail', function () {
     /** @var User $kaprodi */
     $kaprodi = User::factory()->create(['role' => UserRole::KAPRODI]);
     $kaprodi->assignRole(UserRole::KAPRODI->value);
     $token = auth('api')->login($kaprodi);
+
+    $targetUser = User::factory()->create(['name' => 'Target User', 'role' => UserRole::DOSEN]);
+
+    $listResponse = $this->withHeader('Authorization', "Bearer {$token}")
+        ->getJson('/api/users');
+
+    $listResponse->assertStatus(200)
+        ->assertJson([
+            'success' => true,
+            'code' => 200,
+        ]);
+
+    $detailResponse = $this->withHeader('Authorization', "Bearer {$token}")
+        ->getJson("/api/users/{$targetUser->id}");
+
+    $detailResponse->assertStatus(200)
+        ->assertJson([
+            'success' => true,
+            'code' => 200,
+            'data' => [
+                'id' => $targetUser->id,
+                'nama' => 'Target User',
+            ],
+        ]);
+});
+
+test('kaprodi role cannot create, update, or delete users', function () {
+    /** @var User $kaprodi */
+    $kaprodi = User::factory()->create(['role' => UserRole::KAPRODI]);
+    $kaprodi->assignRole(UserRole::KAPRODI->value);
+    $token = auth('api')->login($kaprodi);
+
+    $targetUser = User::factory()->create(['role' => UserRole::DOSEN]);
+
+    // Create attempt
+    $createResponse = $this->withHeader('Authorization', "Bearer {$token}")
+        ->postJson('/api/users', [
+            'nama' => 'New User',
+            'email' => 'newuser@polines.ac.id',
+            'password' => 'password123',
+            'role' => UserRole::DOSEN->value,
+        ]);
+    $createResponse->assertStatus(403);
+
+    // Update attempt
+    $updateResponse = $this->withHeader('Authorization', "Bearer {$token}")
+        ->putJson("/api/users/{$targetUser->id}", [
+            'nama' => 'Updated User',
+        ]);
+    $updateResponse->assertStatus(403);
+
+    // Delete attempt
+    $deleteResponse = $this->withHeader('Authorization', "Bearer {$token}")
+        ->deleteJson("/api/users/{$targetUser->id}");
+    $deleteResponse->assertStatus(403);
+});
+
+test('dosen role cannot access users list', function () {
+    /** @var User $dosen */
+    $dosen = User::factory()->create(['role' => UserRole::DOSEN]);
+    $dosen->assignRole(UserRole::DOSEN->value);
+    $token = auth('api')->login($dosen);
 
     $response = $this->withHeader('Authorization', "Bearer {$token}")
         ->getJson('/api/users');

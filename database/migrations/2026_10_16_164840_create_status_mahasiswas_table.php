@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('status_mahasiswa', function (Blueprint $table) {
             $table->id();
             $table->foreignId('id_enrollment_mahasiswa_angkatan_kelas')
-                  ->constrained('enrollment_mahasiswa_angkatan_kelas')
-                  ->onDelete('restrict');
+                ->constrained('enrollment_mahasiswa_angkatan_kelas')
+                ->onDelete('restrict');
             $table->string('status'); // Aktif, Cuti, Lulus, dll.
             $table->timestamps();
         });

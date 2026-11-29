@@ -143,11 +143,16 @@ class AngkatanKelasController extends Controller
         $mkAk = MataKuliahAngkatanKelas::with([
             'enrollmentMataKuliah.mataKuliah.kurikulum',
             'enrollmentMataKuliah.tahunAkademik',
+            'enrollmentMataKuliah.dosen',
+            'dosen',
         ])->where('angkatan_kelas_id', $id)->get();
 
         $data = $mkAk->map(function ($item) {
             $matkul = $item->enrollmentMataKuliah?->mataKuliah;
             $emk = $item->enrollmentMataKuliah;
+            $dosenObj = $item->dosen ?? $emk?->dosen;
+            $dosenId = $item->dosen_id ?? $emk?->dosen_id;
+            $dosenName = $dosenObj?->name ?? $dosenObj?->nama;
 
             return [
                 'id' => $matkul?->id,
@@ -161,7 +166,10 @@ class AngkatanKelasController extends Controller
                 'kurikulum' => $matkul?->kurikulum,
                 'tahun_akademik_id' => $emk?->tahun_akademik_id,
                 'tahun_akademik' => $emk?->tahunAkademik,
-                'dosen_id' => $emk?->dosen_id,
+                'dosen_id' => $dosenId,
+                'dosen' => $dosenName,
+                'dosen_pengampu' => $dosenName,
+                'dosen_detail' => $dosenObj,
                 'evidence' => $emk?->evidence,
                 'mata_kuliah' => $matkul,
                 'enrollment_mata_kuliah' => $emk,

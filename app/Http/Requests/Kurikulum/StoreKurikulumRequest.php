@@ -82,4 +82,3 @@ class StoreKurikulumRequest extends FormRequest
         });
     }
 }
-

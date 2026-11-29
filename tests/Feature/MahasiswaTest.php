@@ -96,7 +96,7 @@ test('authenticated user can create mahasiswa', function () {
         'tahun_masuk' => 2024,
         'jenis_pendaftaran' => 'Reguler',
         'tanggal_kelulusan' => '2028-09-13',
-        'masa_studi_bulan' => 48,
+        'masa_studi_bulan' => 12,
     ];
 
     $response = $this->withHeader('Authorization', "Bearer {$token}")
@@ -110,7 +110,52 @@ test('authenticated user can create mahasiswa', function () {
 
     $this->assertDatabaseHas('data_mahasiswa', [
         'nim' => 33424102,
+        'masa_studi_bulan' => 56,
     ]);
+});
+
+test('mahasiswa masa studi is recalculated from entry year and graduation date', function () {
+    $user = User::factory()->create();
+    $token = auth('api')->login($user);
+
+    $mhs = Mahasiswa::create([
+        'nim' => 33424103,
+        'nama_mahasiswa' => 'Mahasiswa Lulus',
+        'tahun_masuk' => 2024,
+        'jenis_pendaftaran' => 'Reguler',
+    ]);
+
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->putJson("/api/mahasiswa/{$mhs->id}", [
+            'nim' => 33424103,
+            'nama_mahasiswa' => 'Mahasiswa Lulus',
+            'tahun_masuk' => 2024,
+            'jenis_pendaftaran' => 'Reguler',
+            'tanggal_kelulusan' => '2028-10-10',
+            'masa_studi_bulan' => 1,
+        ])
+        ->assertOk();
+
+    $this->assertDatabaseHas('data_mahasiswa', [
+        'id' => $mhs->id,
+        'masa_studi_bulan' => 57,
+    ]);
+});
+
+test('mahasiswa accepts the new profile fields and requires country for foreign students', function () {
+    $user = User::factory()->create();
+    $token = auth('api')->login($user);
+
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->postJson('/api/mahasiswa', [
+            'nim' => 33424321,
+            'nama_mahasiswa' => 'Mahasiswa Asing',
+            'tahun_masuk' => 2024,
+            'jenis_pendaftaran' => 'Reguler',
+            'kewarganegaraan' => 'WNA',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['negara']);
 });
 
 test('system blocks creation of duplicate nim mahasiswa', function () {

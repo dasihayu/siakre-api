@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
+use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 
@@ -134,7 +135,7 @@ test('system only defines exactly 4 roles', function () {
 });
 
 test('jwt payload contains standard sso claims matching k2 specification', function () {
-    $this->seed(\Database\Seeders\UserSeeder::class);
+    $this->seed(UserSeeder::class);
 
     $response = $this->postJson('/api/auth/login', [
         'email' => 'dosen@example.com',
@@ -161,7 +162,7 @@ test('jwt payload contains standard sso claims matching k2 specification', funct
 });
 
 test('administrator account receives wildcard permission in jwt token', function () {
-    $this->seed(\Database\Seeders\UserSeeder::class);
+    $this->seed(UserSeeder::class);
 
     $response = $this->postJson('/api/auth/login', [
         'email' => 'administrator@example.com',
@@ -178,7 +179,7 @@ test('administrator account receives wildcard permission in jwt token', function
 });
 
 test('operator account receives restricted direct permissions in jwt token', function () {
-    $this->seed(\Database\Seeders\UserSeeder::class);
+    $this->seed(UserSeeder::class);
 
     $response = $this->postJson('/api/auth/login', [
         'email' => 'operator@example.com',
@@ -205,7 +206,7 @@ test('operator account receives restricted direct permissions in jwt token', fun
 });
 
 test('kaprodi and reviewer receive k2 permissions including evidence validate and assessment run', function () {
-    $this->seed(\Database\Seeders\UserSeeder::class);
+    $this->seed(UserSeeder::class);
 
     // Kaprodi
     $responseKaprodi = $this->postJson('/api/auth/login', [

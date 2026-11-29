@@ -19,6 +19,16 @@ class StoreProdiRequest extends FormRequest
     }
 
     /**
+     * Prepare the data for validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('jenjang') || is_null($this->input('jenjang'))) {
+            $this->merge(['jenjang' => JenjangProdi::D4->value]);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
