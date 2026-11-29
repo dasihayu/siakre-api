@@ -138,7 +138,7 @@ class LulusanController extends Controller
                 'tahun_lulus' => Carbon::parse($mhs->tanggal_kelulusan)->year,
                 'evidence' => null,
             ]);
-        return ApiResponse::success($tracerStudy, 'Berhasil mengambil data tracer study');
+
         return ApiResponse::success($tracerStudy, 'Berhasil mengambil data tracer study');
     }
 
