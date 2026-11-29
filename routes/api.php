@@ -214,6 +214,7 @@ Route::middleware(['auth:api'])->group(function () {
 
     // --- CRUD Prestasi Mahasiswa ---
     Route::get('/prestasi-mahasiswa', [PrestasiMahasiswaController::class, 'index']);
+    Route::get('/prestasi-mahasiswa/summary', [PrestasiMahasiswaController::class, 'summary']);
     Route::post('/prestasi-mahasiswa', [PrestasiMahasiswaController::class, 'store']);
     Route::get('/prestasi-mahasiswa/{id}', [PrestasiMahasiswaController::class, 'show']);
     Route::put('/prestasi-mahasiswa/{id}', [PrestasiMahasiswaController::class, 'update']);
@@ -237,6 +238,7 @@ Route::middleware(['auth:api'])->group(function () {
     Route::get('/lulusan/ringkasan', [LulusanController::class, 'ringkasan']);
     Route::get('/lulusan/summary', [LulusanController::class, 'summary']);
     Route::get('/lulusan', [LulusanController::class, 'index']);
+    Route::get('/tracer-study', [LulusanController::class, 'tracerStudy']);
 
     // --- [API-D5] Evidence ke Indikator LAM INFOKOM ---
     Route::get('/evidence-indikator/{id_indikator}', [EvidenceIndikatorController::class, 'show']);

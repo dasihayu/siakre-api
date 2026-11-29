@@ -73,4 +73,9 @@ class Mahasiswa extends Model
     {
         return $this->hasMany(PrestasiMahasiswa::class, 'id_mahasiswa');
     }
+
+    public function enrollmentKelas(): HasMany
+    {
+        return $this->hasMany(EnrollmentKelas::class, 'id_mahasiswa');
+    }
 }

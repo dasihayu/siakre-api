@@ -56,6 +56,29 @@ class ApiResponse
     }
 
     /**
+     * Format respons sukses dengan metadata paginasi dan sumber data (200 OK)
+     *
+     * @param  array{total?: int, current_page?: int, last_page?: int, source?: string}  $meta
+     */
+    public static function successWithMeta(mixed $data, array $meta = [], string $message = 'Berhasil', int $code = 200): JsonResponse
+    {
+        $defaultMeta = [
+            'total' => 0,
+            'current_page' => 1,
+            'last_page' => 1,
+            'source' => 'siakre-api-akademik',
+        ];
+
+        return new JsonResponse([
+            'success' => true,
+            'code' => $code,
+            'message' => $message,
+            'data' => $data,
+            'meta' => array_merge($defaultMeta, $meta),
+        ], $code);
+    }
+
+    /**
      * Format respons sukses dengan paginasi (200 OK)
      */
     public static function paginated(LengthAwarePaginator $paginator, string $message = 'Berhasil', int $code = 200): JsonResponse

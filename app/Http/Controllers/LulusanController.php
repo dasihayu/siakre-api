@@ -119,6 +119,30 @@ class LulusanController extends Controller
     }
 
     /**
+     * GET /api/tracer-study
+     *
+     * Mengembalikan data tracer study untuk mahasiswa yang sudah lulus.
+     */
+    public function tracerStudy()
+    {
+        $tracerStudy = Mahasiswa::query()
+            ->whereNotNull('tanggal_kelulusan')
+            ->orderBy('id')
+            ->paginate(25)
+            ->through(fn (Mahasiswa $mhs) => [
+                'id_mahasiswa' => $mhs->id,
+                'masa_tunggu_bulan' => $mhs->masa_tunggu_bulan,
+                'status_bekerja' => filled($mhs->tempat_kerja),
+                'kesesuaian_bidang' => null,
+                'jenis_pekerjaan' => null,
+                'tahun_lulus' => Carbon::parse($mhs->tanggal_kelulusan)->year,
+                'evidence' => null,
+            ]);
+        return ApiResponse::success($tracerStudy, 'Berhasil mengambil data tracer study');
+        return ApiResponse::success($tracerStudy, 'Berhasil mengambil data tracer study');
+    }
+
+    /**
      * GET /api/lulusan/ringkasan
      *
      * Mengembalikan statistik agregat lulusan: total, rata-rata masa studi,
