@@ -136,6 +136,8 @@ class MahasiswaSeeder extends Seeder
 
                     $masaTunggu = null;
                     $tempatKerja = null;
+                    $sudahBekerja = null;
+                    $sesuaiBidang = null;
 
                     if ($tahunMasuk <= 2022) {
                         if ($studentIndex < $profile['on_time']) {
@@ -170,6 +172,11 @@ class MahasiswaSeeder extends Seeder
 
                             $compIdx = crc32("company_{$nim}") % count($companies);
                             $tempatKerja = $companies[$compIdx];
+
+                            // Status pekerjaan: ~88% sudah bekerja; ~82% dari yang bekerja sesuai bidang
+                            $kerjaSeed = crc32("bekerja_{$nim}") % 100;
+                            $sudahBekerja = $kerjaSeed < 88; // 88% bekerja
+                            $sesuaiBidang = $sudahBekerja && (crc32("bidang_{$nim}") % 100 < 82); // 82% sesuai bidang
                         }
                     } else {
                         // Mahasiswa yang masih aktif menempuh perkuliahan
@@ -197,6 +204,8 @@ class MahasiswaSeeder extends Seeder
                         'masa_studi_bulan' => $masaStudi,
                         'masa_tunggu_bulan' => $masaTunggu,
                         'tempat_kerja' => $tempatKerja,
+                        'sudah_bekerja' => $sudahBekerja,
+                        'sesuai_bidang' => $sesuaiBidang,
                         'created_at' => $now,
                         'updated_at' => $now,
                     ];
@@ -210,7 +219,7 @@ class MahasiswaSeeder extends Seeder
             Mahasiswa::upsert(
                 $chunk,
                 ['nim'],
-                ['nama_mahasiswa', 'tahun_masuk', 'jenis_pendaftaran', 'tanggal_kelulusan', 'masa_studi_bulan', 'masa_tunggu_bulan', 'tempat_kerja', 'updated_at']
+                ['nama_mahasiswa', 'tahun_masuk', 'jenis_pendaftaran', 'tanggal_kelulusan', 'masa_studi_bulan', 'masa_tunggu_bulan', 'tempat_kerja', 'sudah_bekerja', 'sesuai_bidang', 'updated_at']
             );
         }
     }

@@ -22,6 +22,8 @@ class Mahasiswa extends Model
         'masa_studi_bulan',
         'masa_tunggu_bulan',
         'tempat_kerja',
+        'sudah_bekerja',
+        'sesuai_bidang',
     ];
 
     protected $casts = [
@@ -30,6 +32,8 @@ class Mahasiswa extends Model
         'masa_studi_bulan' => 'integer',
         'masa_tunggu_bulan' => 'integer',
         'tanggal_kelulusan' => 'date',
+        'sudah_bekerja' => 'boolean',
+        'sesuai_bidang' => 'boolean',
     ];
 
     protected $appends = [

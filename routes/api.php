@@ -236,6 +236,7 @@ Route::middleware(['auth:api'])->group(function () {
 
     // --- [API-D2] Data Lulusan ---
     Route::get('/lulusan/ringkasan', [LulusanController::class, 'ringkasan']);
+    Route::get('/lulusan/summary', [LulusanController::class, 'summary']);
     Route::get('/lulusan', [LulusanController::class, 'index']);
     Route::get('/tracer-study', [LulusanController::class, 'tracerStudy']);
 
