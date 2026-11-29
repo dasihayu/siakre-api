@@ -45,10 +45,13 @@ Route::prefix('auth')->group(function () {
     });
 });
 
+Route::middleware(['auth:api', 'role_or_permission:ADMINISTRATOR|KAPRODI|user.read'])->group(function () {
+    Route::get('/users', [UserController::class, 'index']);
+    Route::get('/users/{user}', [UserController::class, 'show']);
+});
+
 Route::middleware(['auth:api', 'role:ADMINISTRATOR'])->group(function () {
-    Route::get('/users', [UserController::class, 'index'])->middleware('permission:user.read');
     Route::post('/users', [UserController::class, 'store'])->middleware('permission:user.create');
-    Route::get('/users/{user}', [UserController::class, 'show'])->middleware('permission:user.read');
     Route::put('/users/{user}', [UserController::class, 'update'])->middleware('permission:user.update');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('permission:user.delete');
 
