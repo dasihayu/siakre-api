@@ -146,3 +146,33 @@ test('general error response structure matches standard format', function () {
         'data' => null,
     ]);
 });
+
+test('success with meta response structure matches standard format', function () {
+    $data = [
+        'total_prestasi' => 15,
+    ];
+
+    $response = ApiResponse::successWithMeta(
+        data: $data,
+        meta: [
+            'total' => 15,
+            'current_page' => 2,
+            'last_page' => 3,
+        ],
+        message: 'Summary retrieved successfully'
+    );
+
+    expect($response->getStatusCode())->toBe(200);
+    expect($response->getData(true))->toBe([
+        'success' => true,
+        'code' => 200,
+        'message' => 'Summary retrieved successfully',
+        'data' => $data,
+        'meta' => [
+            'total' => 15,
+            'current_page' => 2,
+            'last_page' => 3,
+            'source' => 'siakre-api-akademik',
+        ],
+    ]);
+});

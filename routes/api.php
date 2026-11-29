@@ -214,6 +214,7 @@ Route::middleware(['auth:api'])->group(function () {
 
     // --- CRUD Prestasi Mahasiswa ---
     Route::get('/prestasi-mahasiswa', [PrestasiMahasiswaController::class, 'index']);
+    Route::get('/prestasi-mahasiswa/summary', [PrestasiMahasiswaController::class, 'summary']);
     Route::post('/prestasi-mahasiswa', [PrestasiMahasiswaController::class, 'store']);
     Route::get('/prestasi-mahasiswa/{id}', [PrestasiMahasiswaController::class, 'show']);
     Route::put('/prestasi-mahasiswa/{id}', [PrestasiMahasiswaController::class, 'update']);
