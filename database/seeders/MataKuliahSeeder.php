@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Kurikulum;
 use App\Models\MataKuliah;
+use App\Models\SemesterKurikulum;
 use Illuminate\Database\Seeder;
 
 class MataKuliahSeeder extends Seeder
@@ -122,6 +123,20 @@ class MataKuliahSeeder extends Seeder
             '432-191-702', // Etika Profesi
         ];
 
+        $semesterMap = [];
+        for ($sem = 1; $sem <= 8; $sem++) {
+            $semesterKurikulum = SemesterKurikulum::firstOrCreate(
+                [
+                    'id_kurikulum' => $kurikulum->id,
+                    'nomor_semester' => $sem,
+                ],
+                [
+                    'nama_semester' => "Semester {$sem}",
+                ]
+            );
+            $semesterMap[$sem] = $semesterKurikulum->id;
+        }
+
         foreach (self::getDaftarMataKuliah() as $item) {
             $sks = $item['sks'];
             $kode = $item['kode_mata_kuliah'];
@@ -142,9 +157,13 @@ class MataKuliahSeeder extends Seeder
             }
 
             MataKuliah::updateOrCreate(
-                ['kode_mata_kuliah' => $kode],
                 [
                     'id_kurikulum' => $kurikulum->id,
+                    'kode_mata_kuliah' => $kode,
+                ],
+                [
+                    'id_kurikulum' => $kurikulum->id,
+                    'semester_kurikulum_id' => $semesterMap[$item['semester']] ?? null,
                     'kode_mata_kuliah' => $kode,
                     'nama_mata_kuliah' => $item['nama_mata_kuliah'],
                     'sks' => $sks,

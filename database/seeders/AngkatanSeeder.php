@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Angkatan;
+use App\Models\Kurikulum;
 use Illuminate\Database\Seeder;
 
 class AngkatanSeeder extends Seeder
@@ -12,6 +13,9 @@ class AngkatanSeeder extends Seeder
      */
     public function run(): void
     {
+        $defaultKurikulum = Kurikulum::where('nama_kurikulum', 'Kurikulum Sarjana Terapan Teknologi Rekayasa Komputer')->first()
+            ?? Kurikulum::first();
+
         $cohorts = [
             2018 => 245,
             2019 => 260,
@@ -29,6 +33,7 @@ class AngkatanSeeder extends Seeder
                 ['angkatan' => $year],
                 [
                     'angkatan' => $year,
+                    'id_kurikulum' => $defaultKurikulum?->id,
                     'jumlah_pendaftar' => $jumlahPendaftar,
                 ]
             );

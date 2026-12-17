@@ -6,14 +6,20 @@ use App\Helpers\ApiResponse;
 use App\Models\AngkatanKelas;
 use App\Models\Prodi;
 use App\Models\TahunAkademik;
+use App\Services\KenaikanTingkatService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 class TahunAkademikController extends Controller
 {
+    public function __construct(
+        protected KenaikanTingkatService $kenaikanTingkatService,
+    ) {}
+
     public function index(Request $request)
     {
         try {
@@ -109,6 +115,11 @@ class TahunAkademikController extends Controller
                 ],
                 'semester' => 'required|in:Ganjil,Genap,Pendek',
                 'is_active' => 'boolean',
+                'auto_naik_tingkat' => 'sometimes|boolean',
+                'source_tahun_akademik_id' => 'nullable|integer|exists:tahun_akademik,id',
+                'enroll_mata_kuliah' => 'sometimes|boolean',
+                'auto_lulus' => 'sometimes|boolean',
+                'tanggal_kelulusan' => 'nullable|date',
             ]);
 
             DB::beginTransaction();
@@ -118,15 +129,35 @@ class TahunAkademikController extends Controller
                 TahunAkademik::where('is_active', true)->update(['is_active' => false]);
             }
 
-            $tahunAkademik = TahunAkademik::create($validated);
+            $tahunAkademik = TahunAkademik::create([
+                'tahun' => $validated['tahun'],
+                'semester' => $validated['semester'],
+                'is_active' => $validated['is_active'] ?? false,
+            ]);
 
             DB::commit();
+
+            if (! empty($validated['auto_naik_tingkat'])) {
+                $sourceTa = ! empty($validated['source_tahun_akademik_id'])
+                    ? TahunAkademik::find($validated['source_tahun_akademik_id'])
+                    : null;
+
+                $promotionSummary = $this->kenaikanTingkatService->promote($tahunAkademik, $sourceTa, [
+                    'enroll_mata_kuliah' => $validated['enroll_mata_kuliah'] ?? true,
+                    'auto_lulus' => $validated['auto_lulus'] ?? true,
+                    'tanggal_kelulusan' => $validated['tanggal_kelulusan'] ?? null,
+                ]);
+
+                $tahunAkademik->setAttribute('kenaikan_tingkat', $promotionSummary);
+            }
 
             return ApiResponse::success($tahunAkademik, 'Tahun akademik berhasil ditambahkan', 201);
         } catch (ValidationException $e) {
             DB::rollBack();
 
             return ApiResponse::validationError($e->errors(), 'Validasi gagal');
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 422);
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -227,6 +258,11 @@ class TahunAkademikController extends Controller
                 ],
                 'semester' => 'required|in:Ganjil,Genap,Pendek',
                 'is_active' => 'boolean',
+                'auto_naik_tingkat' => 'sometimes|boolean',
+                'source_tahun_akademik_id' => 'nullable|integer|exists:tahun_akademik,id',
+                'enroll_mata_kuliah' => 'sometimes|boolean',
+                'auto_lulus' => 'sometimes|boolean',
+                'tanggal_kelulusan' => 'nullable|date',
             ]);
 
             DB::beginTransaction();
@@ -236,19 +272,132 @@ class TahunAkademikController extends Controller
                 TahunAkademik::where('id', '!=', $id)->update(['is_active' => false]);
             }
 
-            $tahunAkademik->update($validated);
+            $tahunAkademik->update([
+                'tahun' => $validated['tahun'],
+                'semester' => $validated['semester'],
+                'is_active' => $validated['is_active'] ?? $tahunAkademik->is_active,
+            ]);
 
             DB::commit();
+
+            if (! empty($validated['auto_naik_tingkat'])) {
+                $sourceTa = ! empty($validated['source_tahun_akademik_id'])
+                    ? TahunAkademik::find($validated['source_tahun_akademik_id'])
+                    : null;
+
+                $promotionSummary = $this->kenaikanTingkatService->promote($tahunAkademik, $sourceTa, [
+                    'enroll_mata_kuliah' => $validated['enroll_mata_kuliah'] ?? true,
+                    'auto_lulus' => $validated['auto_lulus'] ?? true,
+                    'tanggal_kelulusan' => $validated['tanggal_kelulusan'] ?? null,
+                ]);
+
+                $tahunAkademik->setAttribute('kenaikan_tingkat', $promotionSummary);
+            }
 
             return ApiResponse::success($tahunAkademik, 'Tahun akademik berhasil diperbarui');
         } catch (ValidationException $e) {
             DB::rollBack();
 
             return ApiResponse::validationError($e->errors(), 'Validasi gagal');
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 422);
         } catch (\Exception $e) {
             DB::rollBack();
 
             return ApiResponse::error('Gagal memperbarui tahun akademik: '.$e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Simulasi (dry-run) kenaikan semester / tingkat otomatis ke Tahun Akademik target.
+     */
+    public function previewNaikTingkat(Request $request, string $id)
+    {
+        $targetTa = TahunAkademik::find($id);
+
+        if (! $targetTa) {
+            return ApiResponse::error('Data tahun akademik target tidak ditemukan', 404);
+        }
+
+        $validated = $request->validate([
+            'source_tahun_akademik_id' => ['nullable', 'integer', 'exists:tahun_akademik,id'],
+            'prodi_id' => ['nullable', 'integer', 'exists:prodi,id'],
+            'angkatan_ids' => ['nullable', 'array'],
+            'angkatan_ids.*' => ['integer', 'exists:angkatan,id'],
+            'enroll_mata_kuliah' => ['sometimes', 'boolean'],
+            'auto_lulus' => ['sometimes', 'boolean'],
+            'tanggal_kelulusan' => ['nullable', 'date'],
+            'max_semester' => ['nullable', 'integer', 'between:1,14'],
+        ]);
+
+        try {
+            $sourceTa = ! empty($validated['source_tahun_akademik_id'])
+                ? TahunAkademik::find($validated['source_tahun_akademik_id'])
+                : null;
+
+            $summary = $this->kenaikanTingkatService->promote($targetTa, $sourceTa, [
+                'dry_run' => true,
+                'prodi_id' => $validated['prodi_id'] ?? null,
+                'angkatan_ids' => $validated['angkatan_ids'] ?? null,
+                'enroll_mata_kuliah' => $validated['enroll_mata_kuliah'] ?? true,
+                'auto_lulus' => $validated['auto_lulus'] ?? true,
+                'tanggal_kelulusan' => $validated['tanggal_kelulusan'] ?? null,
+                'max_semester' => $validated['max_semester'] ?? null,
+            ]);
+
+            return ApiResponse::success($summary, 'Simulasi kenaikan tingkat berhasil dihitung');
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 422);
+        }
+    }
+
+    /**
+     * Menjalankan kenaikan semester / tingkat otomatis ke Tahun Akademik target.
+     */
+    public function naikTingkat(Request $request, string $id)
+    {
+        $targetTa = TahunAkademik::find($id);
+
+        if (! $targetTa) {
+            return ApiResponse::error('Data tahun akademik target tidak ditemukan', 404);
+        }
+
+        $validated = $request->validate([
+            'source_tahun_akademik_id' => ['nullable', 'integer', 'exists:tahun_akademik,id'],
+            'prodi_id' => ['nullable', 'integer', 'exists:prodi,id'],
+            'angkatan_ids' => ['nullable', 'array'],
+            'angkatan_ids.*' => ['integer', 'exists:angkatan,id'],
+            'enroll_mata_kuliah' => ['sometimes', 'boolean'],
+            'activate_target' => ['sometimes', 'boolean'],
+            'auto_lulus' => ['sometimes', 'boolean'],
+            'tanggal_kelulusan' => ['nullable', 'date'],
+            'dry_run' => ['sometimes', 'boolean'],
+            'max_semester' => ['nullable', 'integer', 'between:1,14'],
+        ]);
+
+        try {
+            $sourceTa = ! empty($validated['source_tahun_akademik_id'])
+                ? TahunAkademik::find($validated['source_tahun_akademik_id'])
+                : null;
+
+            $summary = $this->kenaikanTingkatService->promote($targetTa, $sourceTa, [
+                'dry_run' => (bool) ($validated['dry_run'] ?? false),
+                'prodi_id' => $validated['prodi_id'] ?? null,
+                'angkatan_ids' => $validated['angkatan_ids'] ?? null,
+                'enroll_mata_kuliah' => $validated['enroll_mata_kuliah'] ?? true,
+                'activate_target' => (bool) ($validated['activate_target'] ?? false),
+                'auto_lulus' => $validated['auto_lulus'] ?? true,
+                'tanggal_kelulusan' => $validated['tanggal_kelulusan'] ?? null,
+                'max_semester' => $validated['max_semester'] ?? null,
+            ]);
+
+            $message = $summary['dry_run']
+                ? 'Simulasi kenaikan tingkat berhasil dihitung'
+                : 'Proses kenaikan tingkat otomatis berhasil dijalankan';
+
+            return ApiResponse::success($summary, $message);
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 422);
         }
     }
 

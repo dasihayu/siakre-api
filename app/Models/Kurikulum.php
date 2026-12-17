@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\StatusKurikulum;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Kurikulum extends Model
 {
@@ -37,14 +39,23 @@ class Kurikulum extends Model
         ];
     }
 
-    // Relasi balik (belongsTo) ke Prodi
-    public function prodi()
+    public function prodi(): BelongsTo
     {
         return $this->belongsTo(Prodi::class, 'id_prodi');
     }
 
-    public function mataKuliah()
+    public function semesterKurikulum(): HasMany
+    {
+        return $this->hasMany(SemesterKurikulum::class, 'id_kurikulum')->orderBy('nomor_semester');
+    }
+
+    public function mataKuliah(): HasMany
     {
         return $this->hasMany(MataKuliah::class, 'id_kurikulum');
+    }
+
+    public function angkatan(): HasMany
+    {
+        return $this->hasMany(Angkatan::class, 'id_kurikulum');
     }
 }
