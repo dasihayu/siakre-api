@@ -34,6 +34,27 @@ class JenisPrestasiSeeder extends Seeder
                 'tingkat' => 'Regional',
                 'is_active' => true,
             ],
+            [
+                'kode' => 'JP04',
+                'nama' => 'Kompetisi Robotika & TIK Regional',
+                'kategori' => 'Akademik',
+                'tingkat' => 'Regional',
+                'is_active' => true,
+            ],
+            [
+                'kode' => 'JP05',
+                'nama' => 'Olimpiade Bahasa & Karya Tulis Nasional',
+                'kategori' => 'Non-Akademik',
+                'tingkat' => 'Nasional',
+                'is_active' => true,
+            ],
+            [
+                'kode' => 'JP06',
+                'nama' => 'Lomba Inovasi Teknologi Tingkat Lokal',
+                'kategori' => 'Akademik',
+                'tingkat' => 'Lokal',
+                'is_active' => true,
+            ],
         ];
 
         foreach ($data as $item) {

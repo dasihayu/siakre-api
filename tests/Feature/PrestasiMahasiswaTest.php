@@ -66,6 +66,27 @@ test('authenticated user can list prestasi mahasiswa with evidence relations', f
     expect($response->json('data'))->toHaveCount(1);
     expect($response->json('data.0.evidence'))->toHaveCount(1);
     expect($response->json('data.0.evidence.0.url'))->toBe('https://storage.polines.ac.id/sertifikat-osn.pdf');
+
+    // Filter by id_mahasiswa
+    $otherMhs = Mahasiswa::create([
+        'nim' => 33424102,
+        'nama_mahasiswa' => 'Mahasiswa Lain',
+        'tahun_masuk' => 2024,
+        'jenis_pendaftaran' => 'Reguler',
+    ]);
+    PrestasiMahasiswa::create([
+        'id_mahasiswa' => $otherMhs->id,
+        'id_jenis_prestasi' => $jenisPrestasi->id,
+        'nama_aktivitas' => 'Juara Lain',
+        'tahun' => 2024,
+    ]);
+
+    $filtered = $this->withHeader('Authorization', "Bearer {$token}")
+        ->getJson("/api/prestasi-mahasiswa?id_mahasiswa={$mahasiswa->id}")
+        ->assertOk();
+
+    expect($filtered->json('data'))->toHaveCount(1);
+    expect($filtered->json('data.0.nama_aktivitas'))->toBe('Juara 1 OSN');
 });
 
 test('authenticated user can create prestasi mahasiswa with batch evidence', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Helpers\ApiResponse;
 use App\Models\EnrollmentKelas;
 use App\Models\Mahasiswa;
@@ -11,6 +12,7 @@ use App\Models\TahunAkademik;
 use App\Services\AkademikCalculatorService;
 use App\Services\SpreadsheetService;
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -75,7 +77,10 @@ class NilaiMahasiswaController extends Controller
             $dosenId = (int) $request->query('dosen_id');
             $query->whereHas('mataKuliahAngkatanKelas', function ($q) use ($dosenId) {
                 $q->where('dosen_id', $dosenId)
-                    ->orWhereHas('enrollmentMataKuliah', fn ($emk) => $emk->where('dosen_id', $dosenId));
+                    ->orWhere(function ($fallback) use ($dosenId) {
+                        $fallback->whereNull('dosen_id')
+                            ->whereHas('enrollmentMataKuliah', fn ($emk) => $emk->where('dosen_id', $dosenId));
+                    });
             });
         }
 
@@ -146,8 +151,12 @@ class NilaiMahasiswaController extends Controller
             'link_evidence' => 'nullable|string|max:2048',
         ]);
 
+        $mkAk = MataKuliahAngkatanKelas::with('enrollmentMataKuliah')->find($validated['mata_kuliah_angkatan_kelas_id']);
+        if ($forbidden = $this->authorizeDosenForOffering($mkAk)) {
+            return $forbidden;
+        }
+
         if (empty($validated['tahun_akademik_id'])) {
-            $mkAk = MataKuliahAngkatanKelas::with('enrollmentMataKuliah')->find($validated['mata_kuliah_angkatan_kelas_id']);
             $validated['tahun_akademik_id'] = $mkAk?->enrollmentMataKuliah?->tahun_akademik_id
                 ?? TahunAkademik::where('is_active', true)->first()?->id
                 ?? TahunAkademik::first()?->id;
@@ -183,9 +192,13 @@ class NilaiMahasiswaController extends Controller
         ]);
 
         $mkAkId = $validated['mata_kuliah_angkatan_kelas_id'];
+        $mkAk = MataKuliahAngkatanKelas::with('enrollmentMataKuliah')->find($mkAkId);
+        if ($forbidden = $this->authorizeDosenForOffering($mkAk)) {
+            return $forbidden;
+        }
+
         $tahunAkademikId = $validated['tahun_akademik_id'] ?? null;
         if (! $tahunAkademikId) {
-            $mkAk = MataKuliahAngkatanKelas::with('enrollmentMataKuliah')->find($mkAkId);
             $tahunAkademikId = $mkAk?->enrollmentMataKuliah?->tahun_akademik_id
                 ?? TahunAkademik::where('is_active', true)->first()?->id
                 ?? TahunAkademik::first()?->id;
@@ -453,6 +466,12 @@ class NilaiMahasiswaController extends Controller
                     continue;
                 }
 
+                if ($this->authorizeDosenForOffering($mkAk) !== null) {
+                    $errors[] = "Baris {$rowNum}: Anda tidak berwenang mengimpor nilai untuk mata kuliah dan kelas ini karena bukan dosen pengampu.";
+
+                    continue;
+                }
+
                 $resolvedMkAkId = $mkAk->id;
 
                 $tahunAkademikId = $fallbackTahunAkademikId
@@ -584,10 +603,14 @@ class NilaiMahasiswaController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $nilai = NilaiMahasiswa::find($id);
+        $nilai = NilaiMahasiswa::with('mataKuliahAngkatanKelas.enrollmentMataKuliah')->find($id);
 
         if (! $nilai) {
             return ApiResponse::error('Data nilai mahasiswa tidak ditemukan', 404);
+        }
+
+        if ($forbidden = $this->authorizeDosenForOffering($nilai->mataKuliahAngkatanKelas)) {
+            return $forbidden;
         }
 
         $validated = $request->validate([
@@ -600,6 +623,13 @@ class NilaiMahasiswaController extends Controller
             'link_nilai' => 'nullable|string|max:2048',
             'link_evidence' => 'nullable|string|max:2048',
         ]);
+
+        if (isset($validated['mata_kuliah_angkatan_kelas_id']) && (int) $validated['mata_kuliah_angkatan_kelas_id'] !== (int) $nilai->mata_kuliah_angkatan_kelas_id) {
+            $targetMkAk = MataKuliahAngkatanKelas::with('enrollmentMataKuliah')->find($validated['mata_kuliah_angkatan_kelas_id']);
+            if ($forbidden = $this->authorizeDosenForOffering($targetMkAk)) {
+                return $forbidden;
+            }
+        }
 
         if (isset($validated['nilai_angka']) && empty($validated['nilai_huruf']) && ! isset($validated['bobot'])) {
             $calc = NilaiMahasiswa::hitungNilaiHurufDanBobot((float) $validated['nilai_angka']);
@@ -618,10 +648,14 @@ class NilaiMahasiswaController extends Controller
      */
     public function destroy(string $id)
     {
-        $nilai = NilaiMahasiswa::find($id);
+        $nilai = NilaiMahasiswa::with('mataKuliahAngkatanKelas.enrollmentMataKuliah')->find($id);
 
         if (! $nilai) {
             return ApiResponse::error('Data nilai mahasiswa tidak ditemukan', 404);
+        }
+
+        if ($forbidden = $this->authorizeDosenForOffering($nilai->mataKuliahAngkatanKelas)) {
+            return $forbidden;
         }
 
         $nilai->delete();
@@ -634,10 +668,14 @@ class NilaiMahasiswaController extends Controller
      */
     public function updateLinkNilai(Request $request, string $id)
     {
-        $nilai = NilaiMahasiswa::find($id);
+        $nilai = NilaiMahasiswa::with('mataKuliahAngkatanKelas.enrollmentMataKuliah')->find($id);
 
         if (! $nilai) {
             return ApiResponse::error('Data nilai mahasiswa tidak ditemukan', 404);
+        }
+
+        if ($forbidden = $this->authorizeDosenForOffering($nilai->mataKuliahAngkatanKelas)) {
+            return $forbidden;
         }
 
         $validated = $request->validate([
@@ -656,10 +694,14 @@ class NilaiMahasiswaController extends Controller
      */
     public function updateLinkEvidence(Request $request, string $id)
     {
-        $nilai = NilaiMahasiswa::find($id);
+        $nilai = NilaiMahasiswa::with('mataKuliahAngkatanKelas.enrollmentMataKuliah')->find($id);
 
         if (! $nilai) {
             return ApiResponse::error('Data nilai mahasiswa tidak ditemukan', 404);
+        }
+
+        if ($forbidden = $this->authorizeDosenForOffering($nilai->mataKuliahAngkatanKelas)) {
+            return $forbidden;
         }
 
         $validated = $request->validate([
@@ -671,6 +713,37 @@ class NilaiMahasiswaController extends Controller
         ]);
 
         return ApiResponse::success($nilai, 'Link evidence mahasiswa berhasil diperbarui');
+    }
+
+    /**
+     * Pastikan user dengan role DOSEN hanya dapat mengelola nilai pada penawaran kelas yang diampunya.
+     */
+    protected function authorizeDosenForOffering(?MataKuliahAngkatanKelas $mkAk): ?JsonResponse
+    {
+        $user = auth('api')->user();
+        if (! $user || ! $mkAk) {
+            return null;
+        }
+
+        if ($user->role !== UserRole::DOSEN) {
+            return null;
+        }
+
+        if ($user->hasRole(UserRole::ADMINISTRATOR->value) || $user->hasRole(UserRole::KAPRODI->value)) {
+            return null;
+        }
+
+        $mkAk->loadMissing('enrollmentMataKuliah');
+        $assignedDosenId = $mkAk->effective_dosen_id;
+
+        if ($assignedDosenId !== null && (int) $assignedDosenId !== (int) $user->id) {
+            return ApiResponse::error(
+                'Anda tidak berwenang mengelola nilai untuk mata kuliah dan kelas ini karena bukan dosen pengampu.',
+                403
+            );
+        }
+
+        return null;
     }
 
     /**

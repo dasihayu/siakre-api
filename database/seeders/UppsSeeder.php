@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\PerguruanTinggi;
+use App\Models\Prodi;
 use App\Models\Upps;
 use Illuminate\Database\Seeder;
 
@@ -29,7 +30,8 @@ class UppsSeeder extends Seeder
             ]
         );
 
-        // Hubungkan prodi ke UPPS melalui id_upps
+        // Hubungkan prodi ke UPPS melalui id_upps jika prodi sudah tersedia
+        $prodi = Prodi::where('kode_prodi', 'PR01')->first();
         if ($prodi && ! $prodi->id_upps) {
             $prodi->update(['id_upps' => $upps->id]);
         }

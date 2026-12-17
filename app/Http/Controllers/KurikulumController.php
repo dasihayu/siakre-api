@@ -16,7 +16,11 @@ class KurikulumController extends Controller
     // Tampil semua data
     public function index(Request $request)
     {
-        $query = Kurikulum::with('prodi');
+        $query = Kurikulum::with('prodi')
+            ->withCount([
+                'semesterKurikulum as jumlah_semester',
+                'mataKuliah as jumlah_mata_kuliah',
+            ]);
 
         if ($request->filled('id_prodi')) {
             $query->where('id_prodi', $request->query('id_prodi'));
@@ -47,7 +51,11 @@ class KurikulumController extends Controller
     // Tampil satu data spesifik
     public function show(string $id)
     {
-        $kurikulum = Kurikulum::with('prodi')->find($id);
+        $kurikulum = Kurikulum::with([
+            'prodi',
+            'semesterKurikulum' => fn ($q) => $q->withCount('mataKuliah as jumlah_mata_kuliah')
+                ->withSum('mataKuliah as total_sks', 'sks'),
+        ])->find($id);
 
         if (! $kurikulum) {
             return ApiResponse::error('Data tidak ditemukan', 404);
@@ -96,7 +104,7 @@ class KurikulumController extends Controller
     }
 
     // Tampil daftar mata kuliah per kurikulum
-    public function mataKuliah(string $id)
+    public function mataKuliah(Request $request, string $id)
     {
         $kurikulum = Kurikulum::find($id);
 
@@ -104,9 +112,18 @@ class KurikulumController extends Controller
             return ApiResponse::error('Data kurikulum tidak ditemukan', 404);
         }
 
-        $data = MataKuliah::with(['kurikulum', 'cpl'])
-            ->where('id_kurikulum', $id)
-            ->get();
+        $query = MataKuliah::with(['kurikulum', 'semesterKurikulum', 'cpl'])
+            ->where('id_kurikulum', $id);
+
+        if ($request->filled('semester_kurikulum_id')) {
+            $query->where('semester_kurikulum_id', $request->query('semester_kurikulum_id'));
+        }
+
+        if ($request->filled('semester')) {
+            $query->where('semester', (int) $request->query('semester'));
+        }
+
+        $data = $query->orderBy('semester')->orderBy('kode_mata_kuliah')->get();
 
         return ApiResponse::success($data, 'Berhasil mengambil data Mata Kuliah per Kurikulum');
     }

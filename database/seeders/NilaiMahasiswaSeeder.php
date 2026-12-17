@@ -6,6 +6,7 @@ use App\Models\EnrollmentKelas;
 use App\Models\MataKuliahAngkatanKelas;
 use App\Models\NilaiMahasiswa;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class NilaiMahasiswaSeeder extends Seeder
 {
@@ -94,6 +95,8 @@ class NilaiMahasiswaSeeder extends Seeder
                 $courseVarSeed = ((crc32("{$studentId}_{$course->id}_{$mk->kode_mata_kuliah}") % 1500) / 100) - 7.5;
                 $nilaiAngka = round(max(45, min(97, $base + $courseVarSeed)), 2);
                 $calc = NilaiMahasiswa::hitungNilaiHurufDanBobot($nilaiAngka);
+                $taSlug = Str::slug("{$ta->tahun}-{$ta->semester}", '-');
+                $mkSlug = Str::slug($mk->kode_mata_kuliah, '-');
 
                 $records[] = [
                     'mata_kuliah_angkatan_kelas_id' => $course->id,
@@ -102,8 +105,8 @@ class NilaiMahasiswaSeeder extends Seeder
                     'nilai_angka' => $nilaiAngka,
                     'nilai_huruf' => $calc['nilai_huruf'],
                     'bobot' => $calc['bobot'],
-                    'link_nilai' => null,
-                    'link_evidence' => null,
+                    'link_nilai' => "https://siakre.polines.ac.id/nilai/{$taSlug}/{$mkSlug}/kelas-{$course->angkatan_kelas_id}.xlsx",
+                    'link_evidence' => "https://siakre.polines.ac.id/evidence-nilai/{$taSlug}/{$mkSlug}/mhs-{$studentId}.pdf",
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];

@@ -13,6 +13,9 @@ class EnrollmentKelasController extends Controller
         $query = EnrollmentKelas::with([
             'mahasiswa:id,nim,nama_mahasiswa,tahun_masuk,jenis_pendaftaran,tanggal_kelulusan,masa_studi_bulan',
             'angkatanKelas:id,kelas_id,angkatan_id,prodi_id,tahun_akademik_id',
+            'angkatanKelas.kelas:id,kelas',
+            'angkatanKelas.angkatan:id,angkatan,id_kurikulum',
+            'angkatanKelas.tahunAkademik:id,tahun,semester,is_active',
             'prodi:id,kode_prodi,nama_prodi',
         ]);
 

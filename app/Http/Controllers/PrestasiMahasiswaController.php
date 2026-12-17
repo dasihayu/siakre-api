@@ -148,9 +148,25 @@ class PrestasiMahasiswaController extends Controller
     /**
      * Tampil semua data prestasi mahasiswa beserta relasi mahasiswa dan evidence.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $data = PrestasiMahasiswa::with(['mahasiswa', 'evidence', 'jenisPrestasi'])->get();
+        $query = PrestasiMahasiswa::with(['mahasiswa', 'evidence', 'jenisPrestasi'])
+            ->orderByDesc('tahun')
+            ->orderByDesc('id');
+
+        if ($request->filled('id_mahasiswa')) {
+            $query->where('id_mahasiswa', (int) $request->query('id_mahasiswa'));
+        }
+
+        if ($request->filled('tahun')) {
+            $query->where('tahun', (int) $request->query('tahun'));
+        }
+
+        if ($request->filled('id_jenis_prestasi')) {
+            $query->where('id_jenis_prestasi', (int) $request->query('id_jenis_prestasi'));
+        }
+
+        $data = $query->get();
 
         return ApiResponse::success($data, 'Berhasil mengambil data Prestasi Mahasiswa');
     }

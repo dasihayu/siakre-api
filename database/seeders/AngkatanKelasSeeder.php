@@ -54,7 +54,7 @@ class AngkatanKelasSeeder extends Seeder
         }
 
         $kelasMap = Kelas::pluck('id', 'kelas');
-        $angkatanMap = Angkatan::pluck('id', 'angkatan');
+        $angkatanMap = Angkatan::all()->keyBy('angkatan');
 
         foreach ($allTa as $ta) {
             $startYear = (int) substr((string) $ta->tahun, 0, 4);
@@ -65,9 +65,9 @@ class AngkatanKelasSeeder extends Seeder
             foreach (self::getKelasTingkatMap() as $namaKelas => $tingkat) {
                 $tahunAngkatan = $startYear - ($tingkat - 1);
                 $kelasId = $kelasMap->get($namaKelas);
-                $angkatanId = $angkatanMap->get($tahunAngkatan);
+                $angkatan = $angkatanMap->get($tahunAngkatan);
 
-                if ($kelasId && $angkatanId) {
+                if ($kelasId && $angkatan) {
                     AngkatanKelas::updateOrCreate(
                         [
                             'tahun_akademik_id' => $ta->id,
@@ -77,8 +77,9 @@ class AngkatanKelasSeeder extends Seeder
                         [
                             'tahun_akademik_id' => $ta->id,
                             'kelas_id' => $kelasId,
-                            'angkatan_id' => $angkatanId,
+                            'angkatan_id' => $angkatan->id,
                             'prodi_id' => $prodiTrk->id,
+                            'id_kurikulum' => $angkatan->id_kurikulum,
                         ]
                     );
                 }

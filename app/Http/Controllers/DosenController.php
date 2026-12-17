@@ -47,6 +47,7 @@ class DosenController extends Controller
 
         $query = MataKuliahAngkatanKelas::with([
             'enrollmentMataKuliah.mataKuliah.kurikulum',
+            'enrollmentMataKuliah.mataKuliah.semesterKurikulum',
             'enrollmentMataKuliah.tahunAkademik',
             'enrollmentMataKuliah.dosen',
             'angkatanKelas.kelas',
@@ -57,7 +58,10 @@ class DosenController extends Controller
         ])
             ->where(function ($q) use ($dosenId) {
                 $q->where('dosen_id', $dosenId)
-                    ->orWhereHas('enrollmentMataKuliah', fn ($emk) => $emk->where('dosen_id', $dosenId));
+                    ->orWhere(function ($fallback) use ($dosenId) {
+                        $fallback->whereNull('dosen_id')
+                            ->whereHas('enrollmentMataKuliah', fn ($emk) => $emk->where('dosen_id', $dosenId));
+                    });
             });
 
         if ($request->filled('tahun_akademik_id')) {
@@ -79,6 +83,9 @@ class DosenController extends Controller
                 'enrollment_mata_kuliah_id' => $item->enrollment_mata_kuliah_id,
                 'angkatan_kelas_id' => $item->angkatan_kelas_id,
                 'mata_kuliah_id' => $matkul?->id,
+                'id_kurikulum' => $matkul?->id_kurikulum,
+                'nama_kurikulum' => $matkul?->kurikulum?->nama_kurikulum,
+                'semester_kurikulum' => $matkul?->semester,
                 'kode_mata_kuliah' => $matkul?->kode_mata_kuliah,
                 'nama_mata_kuliah' => $matkul?->nama_mata_kuliah,
                 'sks' => $matkul?->sks,

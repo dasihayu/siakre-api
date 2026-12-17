@@ -245,7 +245,7 @@ test('authenticated user can create kurikulum with new fields', function () {
     ]);
 });
 
-test('cannot create more than one active kurikulum for the same prodi', function () {
+test('can create more than one active kurikulum for the same prodi to support different cohorts', function () {
     $user = User::factory()->create();
     $token = auth('api')->login($user);
 
@@ -260,7 +260,7 @@ test('cannot create more than one active kurikulum for the same prodi', function
         'status' => 'Aktif',
     ]);
 
-    // Percobaan membuat kurikulum aktif kedua untuk prodi yang sama
+    // Kurikulum aktif kedua untuk prodi yang sama (misal angkatan baru memakai kurikulum berbeda)
     $response = $this->withHeader('Authorization', "Bearer {$token}")
         ->postJson('/api/kurikulum', [
             'id_prodi' => $prodi->id,
@@ -270,8 +270,8 @@ test('cannot create more than one active kurikulum for the same prodi', function
             'status' => 'Aktif',
         ]);
 
-    $response->assertStatus(422)
-        ->assertJsonValidationErrors(['status']);
+    $response->assertStatus(201)
+        ->assertJsonPath('data.status', 'Aktif');
 });
 
 test('can create archive kurikulum when active kurikulum already exists in prodi', function () {
@@ -301,7 +301,7 @@ test('can create archive kurikulum when active kurikulum already exists in prodi
         ->assertJsonPath('data.status', 'Arsip');
 });
 
-test('cannot update an archived kurikulum to active if another active kurikulum exists in same prodi', function () {
+test('can update an archived kurikulum to active even if another active kurikulum exists in same prodi', function () {
     $user = User::factory()->create();
     $token = auth('api')->login($user);
 
@@ -323,17 +323,17 @@ test('cannot update an archived kurikulum to active if another active kurikulum 
         'status' => 'Arsip',
     ]);
 
-    // Coba aktifkan kembali kurikulum lama
+    // Aktifkan kembali kurikulum lama untuk angkatan tertentu
     $response = $this->withHeader('Authorization', "Bearer {$token}")
         ->putJson("/api/kurikulum/{$kurikulumArsip->id}", [
             'id_prodi' => $prodi->id,
-            'nama_kurikulum' => 'Kurikulum Versi Lama Mau Diaktifkan',
+            'nama_kurikulum' => 'Kurikulum Versi Lama Diaktifkan',
             'berlaku_sampai' => 2024,
             'status' => 'Aktif',
         ]);
 
-    $response->assertStatus(422)
-        ->assertJsonValidationErrors(['status']);
+    $response->assertStatus(200)
+        ->assertJsonPath('data.status', 'Aktif');
 });
 
 test('can update active kurikulum attributes without triggering unique active validation', function () {
