@@ -131,3 +131,50 @@ test('authenticated user can view detail, update, and delete status mahasiswa', 
         'id' => $status->id,
     ]);
 });
+
+test('status mahasiswa automatically includes tahun akademik and kelas from enrollment class context', function () {
+    $user = User::factory()->create();
+    $token = auth('api')->login($user);
+
+    $prodi = Prodi::create(['kode_prodi' => 'PR-HIST', 'nama_prodi' => 'TRK', 'akreditasi' => 'Unggul']);
+    $ta = TahunAkademik::create(['tahun' => '2026/2027', 'semester' => 'Ganjil', 'is_active' => true]);
+    $kelas = Kelas::create(['kelas' => 'TI-1A']);
+    $angkatan = Angkatan::create(['angkatan' => 2026]);
+    $ak = AngkatanKelas::create([
+        'kelas_id' => $kelas->id,
+        'angkatan_id' => $angkatan->id,
+        'prodi_id' => $prodi->id,
+        'tahun_akademik_id' => $ta->id,
+    ]);
+    $mhs = Mahasiswa::create([
+        'nim' => 43326777,
+        'id_prodi' => $prodi->id,
+        'nama_mahasiswa' => 'Histori Mhs',
+        'tahun_masuk' => 2026,
+        'jenis_pendaftaran' => 'baru',
+    ]);
+    $enr = EnrollmentKelas::create([
+        'id_mahasiswa' => $mhs->id,
+        'angkatan_kelas_id' => $ak->id,
+        'prodi_id' => $prodi->id,
+    ]);
+
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->postJson('/api/status-mahasiswa', [
+            'id_enrollment_mahasiswa_angkatan_kelas' => $enr->id,
+            'status' => 'Aktif',
+        ])
+        ->assertStatus(201)
+        ->assertJsonPath('data.tahun_akademik_id', $ta->id)
+        ->assertJsonPath('data.tahun_akademik.tahun', '2026/2027')
+        ->assertJsonPath('data.tahun_akademik.semester', 'Ganjil')
+        ->assertJsonPath('data.kelas', 'TI-1A');
+
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->getJson("/api/status-mahasiswa?id_mahasiswa={$mhs->id}")
+        ->assertOk()
+        ->assertJsonPath('data.0.tahun_akademik_id', $ta->id)
+        ->assertJsonPath('data.0.tahun_akademik.tahun', '2026/2027')
+        ->assertJsonPath('data.0.tahun_akademik.semester', 'Ganjil')
+        ->assertJsonPath('data.0.kelas', 'TI-1A');
+});

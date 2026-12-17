@@ -13,6 +13,7 @@ use App\Models\Prodi;
 use App\Models\TahunAkademik;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 
 uses(RefreshDatabase::class);
 
@@ -247,4 +248,138 @@ test('authenticated user can get mata kuliah per angkatan kelas', function () {
     $this->withHeader('Authorization', "Bearer {$token}")
         ->getJson('/api/angkatan-kelas/99999/mata-kuliah')
         ->assertStatus(404);
+});
+
+test('assigning class to angkatan automatically enrolls curriculum courses for current semester and sync endpoint adds newly created courses', function () {
+    $user = User::factory()->create();
+    $token = auth('api')->login($user);
+
+    $prodi = Prodi::create(['kode_prodi' => 'PR-AUTO', 'nama_prodi' => 'TRK', 'akreditasi' => 'Unggul']);
+    $kurikulum = Kurikulum::create(['id_prodi' => $prodi->id, 'nama_kurikulum' => 'Kurikulum Auto 2026', 'berlaku_sampai' => 2030]);
+
+    $mkSem1A = MataKuliah::create(['id_kurikulum' => $kurikulum->id, 'kode_mata_kuliah' => 'AU-101', 'nama_mata_kuliah' => 'Algo 1', 'sks' => 3, 'semester' => 1]);
+    $mkSem1B = MataKuliah::create(['id_kurikulum' => $kurikulum->id, 'kode_mata_kuliah' => 'AU-102', 'nama_mata_kuliah' => 'Basis Data 1', 'sks' => 3, 'semester' => 1]);
+    $mkSem2 = MataKuliah::create(['id_kurikulum' => $kurikulum->id, 'kode_mata_kuliah' => 'AU-201', 'nama_mata_kuliah' => 'Struktur Data 2', 'sks' => 3, 'semester' => 2]);
+
+    $ta = TahunAkademik::create(['tahun' => '2026/2027', 'semester' => 'Ganjil', 'is_active' => true]);
+    $kelas = Kelas::create(['kelas' => 'TI-1A']);
+    $angkatan = Angkatan::create(['angkatan' => 2026, 'id_kurikulum' => $kurikulum->id]);
+
+    $createRes = $this->withHeader('Authorization', "Bearer {$token}")
+        ->postJson('/api/angkatan-kelas', [
+            'kelas_id' => $kelas->id,
+            'angkatan_id' => $angkatan->id,
+            'prodi_id' => $prodi->id,
+            'tahun_akademik_id' => $ta->id,
+        ])
+        ->assertStatus(201)
+        ->assertJsonPath('data.mata_kuliah_ditambahkan', 2)
+        ->assertJsonPath('data.jumlah_mata_kuliah', 2);
+
+    $akId = $createRes->json('data.id');
+
+    $enrolledMkIds = MataKuliahAngkatanKelas::with('enrollmentMataKuliah')
+        ->where('angkatan_kelas_id', $akId)
+        ->get()
+        ->pluck('enrollmentMataKuliah.mata_kuliah_id')
+        ->all();
+
+    expect($enrolledMkIds)->toContain($mkSem1A->id, $mkSem1B->id);
+    expect($enrolledMkIds)->not->toContain($mkSem2->id);
+
+    // Tambah MK baru di Semester 1, lalu panggil sync-mata-kuliah
+    $mkSem1C = MataKuliah::create(['id_kurikulum' => $kurikulum->id, 'kode_mata_kuliah' => 'AU-103', 'nama_mata_kuliah' => 'Matematika Diskrit', 'sks' => 2, 'semester' => 1]);
+
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->postJson("/api/angkatan-kelas/{$akId}/sync-mata-kuliah")
+        ->assertOk()
+        ->assertJsonPath('data.mata_kuliah_ditambahkan', 1)
+        ->assertJsonPath('data.total_mata_kuliah', 3);
+
+    expect(
+        MataKuliahAngkatanKelas::where('angkatan_kelas_id', $akId)
+            ->whereHas('enrollmentMataKuliah', fn ($q) => $q->where('mata_kuliah_id', $mkSem1C->id))
+            ->exists()
+    )->toBeTrue();
+});
+
+test('can enroll students into angkatan kelas via single, existing, bulk array, CSV import, and remove enrollment', function () {
+    $user = User::factory()->create();
+    $token = auth('api')->login($user);
+
+    $prodi = Prodi::create(['kode_prodi' => 'PR-MHS', 'nama_prodi' => 'TRK', 'akreditasi' => 'Unggul']);
+    $ta = TahunAkademik::create(['tahun' => '2026/2027', 'semester' => 'Ganjil', 'is_active' => true]);
+    $kelas = Kelas::create(['kelas' => 'TI-1A']);
+    $angkatan = Angkatan::create(['angkatan' => 2026]);
+
+    $ak = AngkatanKelas::create([
+        'kelas_id' => $kelas->id,
+        'angkatan_id' => $angkatan->id,
+        'prodi_id' => $prodi->id,
+        'tahun_akademik_id' => $ta->id,
+    ]);
+
+    // 1. Satuan mahasiswa baru (NIM format titik otomatis dinormalisasi)
+    $singleRes = $this->withHeader('Authorization', "Bearer {$token}")
+        ->postJson("/api/angkatan-kelas/{$ak->id}/mahasiswa", [
+            'nim' => '4.33.26.0.01',
+            'nama_mahasiswa' => 'Budi Satuan',
+            'jenis_pendaftaran' => 'baru',
+        ])
+        ->assertStatus(201)
+        ->assertJsonPath('data.added_count', 1)
+        ->assertJsonPath('data.created_mahasiswa_count', 1);
+
+    $this->assertDatabaseHas('data_mahasiswa', ['nim' => 43326001, 'nama_mahasiswa' => 'Budi Satuan', 'tahun_masuk' => 2026, 'id_prodi' => $prodi->id]);
+    $firstEnrollmentId = $singleRes->json('data.enrollment_ids.0');
+
+    // 2. Enroll mahasiswa yang sudah ada di master data_mahasiswa
+    $existingMhs = Mahasiswa::create([
+        'nim' => 43326002,
+        'id_prodi' => $prodi->id,
+        'nama_mahasiswa' => 'Siti Existing',
+        'tahun_masuk' => 2026,
+        'jenis_pendaftaran' => 'baru',
+    ]);
+
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->postJson("/api/angkatan-kelas/{$ak->id}/mahasiswa", [
+            'mahasiswa_ids' => [$existingMhs->id],
+        ])
+        ->assertStatus(201)
+        ->assertJsonPath('data.added_count', 1)
+        ->assertJsonPath('data.created_mahasiswa_count', 0);
+
+    // 3. Bulk array (1 duplikat sudah terdaftar + 2 baru)
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->postJson("/api/angkatan-kelas/{$ak->id}/mahasiswa", [
+            'mahasiswa' => [
+                ['nim' => '43326001', 'nama_mahasiswa' => 'Budi Satuan'],
+                ['nim' => '43326003', 'nama_mahasiswa' => 'Andi Bulk'],
+                ['nim' => '43326004', 'nama_mahasiswa' => 'Dewi Bulk'],
+            ],
+        ])
+        ->assertStatus(201)
+        ->assertJsonPath('data.added_count', 2)
+        ->assertJsonPath('data.skipped_count', 1);
+
+    // 4. Bulk import CSV
+    $csvContent = "nim,nama_mahasiswa,jenis_pendaftaran,asal_sekolah_pt\n43326005,Rina CSV,baru,SMAN 1 Semarang\n43326006,Dodi CSV,transfer,Politeknik Lain\n";
+    $file = UploadedFile::fake()->createWithContent('mahasiswa.csv', $csvContent);
+
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->post("/api/angkatan-kelas/{$ak->id}/mahasiswa/import", ['file' => $file])
+        ->assertStatus(201)
+        ->assertJsonPath('data.added_count', 2)
+        ->assertJsonPath('data.created_mahasiswa_count', 2);
+
+    expect(EnrollmentKelas::where('angkatan_kelas_id', $ak->id)->count())->toBe(6);
+
+    // 5. Keluarkan satu mahasiswa dari kelas (master mahasiswa tetap utuh)
+    $this->withHeader('Authorization', "Bearer {$token}")
+        ->deleteJson("/api/angkatan-kelas/{$ak->id}/mahasiswa/{$firstEnrollmentId}")
+        ->assertOk();
+
+    $this->assertDatabaseMissing('enrollment_mahasiswa_angkatan_kelas', ['id' => $firstEnrollmentId]);
+    $this->assertDatabaseHas('data_mahasiswa', ['nim' => 43326001]);
 });

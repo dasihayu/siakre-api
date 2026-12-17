@@ -3,11 +3,9 @@
 namespace App\Http\Requests\Kurikulum;
 
 use App\Enums\StatusKurikulum;
-use App\Models\Kurikulum;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 class UpdateKurikulumRequest extends FormRequest
 {
@@ -53,45 +51,5 @@ class UpdateKurikulumRequest extends FormRequest
             'status.Illuminate\Validation\Rules\Enum' => 'Status kurikulum harus berupa Aktif atau Arsip.',
             'dokumen_url.url' => 'Format URL dokumen kurikulum tidak valid.',
         ];
-    }
-
-    /**
-     * Configure the validator instance.
-     */
-    public function withValidator(Validator $validator): void
-    {
-        $validator->after(function (Validator $validator) {
-            $kurikulumId = $this->route('id') ?? $this->route('kurikulum');
-            if (is_object($kurikulumId)) {
-                $kurikulumId = $kurikulumId->id;
-            }
-
-            $currentKurikulum = $kurikulumId ? Kurikulum::find($kurikulumId) : null;
-            $idProdi = $this->input('id_prodi', $currentKurikulum?->id_prodi);
-
-            $status = $this->input('status');
-            if ($status === null && $currentKurikulum) {
-                $status = $currentKurikulum->status instanceof StatusKurikulum
-                    ? $currentKurikulum->status->value
-                    : (string) $currentKurikulum->status;
-            }
-            if ($status instanceof StatusKurikulum) {
-                $status = $status->value;
-            }
-
-            if ($idProdi && $status === StatusKurikulum::AKTIF->value) {
-                $hasActive = Kurikulum::where('id_prodi', $idProdi)
-                    ->where('status', StatusKurikulum::AKTIF->value)
-                    ->when($kurikulumId, fn ($q) => $q->where('id', '!=', $kurikulumId))
-                    ->exists();
-
-                if ($hasActive) {
-                    $validator->errors()->add(
-                        'status',
-                        'Program studi ini sudah memiliki kurikulum Aktif. Hanya diperbolehkan 1 kurikulum Aktif per program studi.'
-                    );
-                }
-            }
-        });
     }
 }

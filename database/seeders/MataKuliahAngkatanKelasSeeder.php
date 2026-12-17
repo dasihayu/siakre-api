@@ -2,10 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\AngkatanKelas;
 use App\Models\EnrollmentMataKuliah;
 use App\Models\MataKuliahAngkatanKelas;
 use App\Models\TahunAkademik;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class MataKuliahAngkatanKelasSeeder extends Seeder
@@ -92,6 +94,7 @@ class MataKuliahAngkatanKelasSeeder extends Seeder
         $akByAngkatan = collect($akByAngkatanMap);
 
         $allMatkul = $allEnrollments->pluck('mataKuliah')->filter()->unique('id');
+        $dosenIds = User::where('role', UserRole::DOSEN)->orderBy('id')->pluck('id')->values();
 
         MataKuliahAngkatanKelas::query()->delete();
 
@@ -117,11 +120,18 @@ class MataKuliahAngkatanKelasSeeder extends Seeder
                     continue;
                 }
 
-                $cohortActiveClasses = $akByAngkatan->get($angkatan, collect());
-                foreach ($cohortActiveClasses as $ak) {
+                $cohortActiveClasses = $akByAngkatan->get($angkatan, collect())->values();
+                foreach ($cohortActiveClasses as $classIdx => $ak) {
+                    $dosenId = $enrollment->dosen_id;
+                    if ($dosenIds->isNotEmpty()) {
+                        $baseOffset = $dosenId !== null ? (int) $dosenIds->search($dosenId) : 0;
+                        $dosenId = $dosenIds[($baseOffset + $classIdx) % $dosenIds->count()];
+                    }
+
                     $records[] = [
                         'enrollment_mata_kuliah_id' => $enrollment->id,
                         'angkatan_kelas_id' => $ak->id,
+                        'dosen_id' => $dosenId,
                         'created_at' => $now,
                         'updated_at' => $now,
                     ];

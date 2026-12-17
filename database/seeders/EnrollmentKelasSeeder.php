@@ -8,6 +8,7 @@ use App\Models\Mahasiswa;
 use App\Models\Prodi;
 use App\Models\StatusMahasiswa;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class EnrollmentKelasSeeder extends Seeder
 {
@@ -49,6 +50,8 @@ class EnrollmentKelasSeeder extends Seeder
             return "{$tahunAngkatan}|{$huruf}";
         });
 
+        Mahasiswa::query()->update(['id_status_terkini' => null]);
+        DB::table('riwayat_status_mahasiswa')->delete();
         StatusMahasiswa::query()->delete();
         EnrollmentKelas::query()->delete();
 

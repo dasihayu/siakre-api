@@ -98,7 +98,23 @@ class MataKuliahCplSeeder extends Seeder
                 ->all();
 
             if (! empty($cplIds)) {
-                $matkul->cpl()->syncWithoutDetaching($cplIds);
+                $count = count($cplIds);
+                $baseWeight = round(100 / $count, 2);
+                $syncData = [];
+                $allocated = 0.0;
+
+                foreach ($cplIds as $idx => $cplId) {
+                    if ($idx === $count - 1) {
+                        $bobot = round(100 - $allocated, 2);
+                    } else {
+                        $bobot = $baseWeight;
+                        $allocated = round($allocated + $bobot, 2);
+                    }
+
+                    $syncData[$cplId] = ['bobot' => $bobot];
+                }
+
+                $matkul->cpl()->sync($syncData);
             }
         }
     }

@@ -3,11 +3,9 @@
 namespace App\Http\Requests\Kurikulum;
 
 use App\Enums\StatusKurikulum;
-use App\Models\Kurikulum;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 class StoreKurikulumRequest extends FormRequest
 {
@@ -53,32 +51,5 @@ class StoreKurikulumRequest extends FormRequest
             'status.Illuminate\Validation\Rules\Enum' => 'Status kurikulum harus berupa Aktif atau Arsip.',
             'dokumen_url.url' => 'Format URL dokumen kurikulum tidak valid.',
         ];
-    }
-
-    /**
-     * Configure the validator instance.
-     */
-    public function withValidator(Validator $validator): void
-    {
-        $validator->after(function (Validator $validator) {
-            $idProdi = $this->input('id_prodi');
-            $status = $this->input('status', StatusKurikulum::AKTIF->value);
-            if ($status instanceof StatusKurikulum) {
-                $status = $status->value;
-            }
-
-            if ($idProdi && $status === StatusKurikulum::AKTIF->value) {
-                $activeExists = Kurikulum::where('id_prodi', $idProdi)
-                    ->where('status', StatusKurikulum::AKTIF->value)
-                    ->exists();
-
-                if ($activeExists) {
-                    $validator->errors()->add(
-                        'status',
-                        'Program studi sudah memiliki kurikulum Aktif. Hanya diperbolehkan 1 kurikulum Aktif per program studi.'
-                    );
-                }
-            }
-        });
     }
 }

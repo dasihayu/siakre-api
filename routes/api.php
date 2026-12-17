@@ -28,6 +28,7 @@ use App\Http\Controllers\PrestasiMahasiswaController;
 use App\Http\Controllers\ProdiController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RpsController;
+use App\Http\Controllers\SemesterKurikulumController;
 use App\Http\Controllers\StatusMahasiswaController;
 use App\Http\Controllers\TahunAkademikController;
 use App\Http\Controllers\UppsController;
@@ -97,6 +98,13 @@ Route::middleware(['auth:api'])->group(function () {
     Route::put('/kurikulum/{id}', [KurikulumController::class, 'update']);
     Route::delete('/kurikulum/{id}', [KurikulumController::class, 'destroy']);
     Route::get('/kurikulum/{id}/mata-kuliah', [KurikulumController::class, 'mataKuliah']);
+    Route::get('/kurikulum/{kurikulumId}/semester', [SemesterKurikulumController::class, 'index']);
+    Route::post('/kurikulum/{kurikulumId}/semester', [SemesterKurikulumController::class, 'store']);
+    Route::get('/kurikulum/{kurikulumId}/semester/{semesterId}', [SemesterKurikulumController::class, 'show']);
+    Route::put('/kurikulum/{kurikulumId}/semester/{semesterId}', [SemesterKurikulumController::class, 'update']);
+    Route::delete('/kurikulum/{kurikulumId}/semester/{semesterId}', [SemesterKurikulumController::class, 'destroy']);
+    Route::get('/kurikulum/{kurikulumId}/semester/{semesterId}/mata-kuliah', [SemesterKurikulumController::class, 'mataKuliah']);
+    Route::post('/kurikulum/{kurikulumId}/semester/{semesterId}/mata-kuliah', [SemesterKurikulumController::class, 'storeMataKuliah']);
 
     // --- CRUD Master CPL ---
     Route::get('/cpl', [CplController::class, 'index']);
@@ -149,6 +157,7 @@ Route::middleware(['auth:api'])->group(function () {
     Route::post('/angkatan', [AngkatanController::class, 'store']);
     Route::get('/angkatan/{id}', [AngkatanController::class, 'show']);
     Route::put('/angkatan/{id}', [AngkatanController::class, 'update']);
+    Route::put('/angkatan/{id}/kurikulum', [AngkatanController::class, 'assignKurikulum']);
     Route::delete('/angkatan/{id}', [AngkatanController::class, 'destroy']);
 
     // --- CRUD Master Kelas ---
@@ -165,6 +174,8 @@ Route::middleware(['auth:api'])->group(function () {
     Route::post('/tahun-akademik', [TahunAkademikController::class, 'store']);
     Route::get('/tahun-akademik/{id}', [TahunAkademikController::class, 'show']);
     Route::get('/tahun-akademik/{id}/kelas', [TahunAkademikController::class, 'kelas']);
+    Route::get('/tahun-akademik/{id}/preview-naik-tingkat', [TahunAkademikController::class, 'previewNaikTingkat']);
+    Route::post('/tahun-akademik/{id}/naik-tingkat', [TahunAkademikController::class, 'naikTingkat']);
     Route::put('/tahun-akademik/{id}', [TahunAkademikController::class, 'update']);
     Route::delete('/tahun-akademik/{id}', [TahunAkademikController::class, 'destroy']);
 
@@ -182,7 +193,12 @@ Route::middleware(['auth:api'])->group(function () {
     Route::put('/angkatan-kelas/{id}', [AngkatanKelasController::class, 'update']);
     Route::delete('/angkatan-kelas/{id}', [AngkatanKelasController::class, 'destroy']);
     Route::get('/angkatan-kelas/{id}/mahasiswa', [AngkatanKelasController::class, 'mahasiswa']);
+    Route::post('/angkatan-kelas/{id}/mahasiswa', [AngkatanKelasController::class, 'storeMahasiswa']);
+    Route::post('/angkatan-kelas/{id}/mahasiswa/import', [AngkatanKelasController::class, 'importMahasiswa']);
+    Route::delete('/angkatan-kelas/{id}/mahasiswa/{enrollmentId}', [AngkatanKelasController::class, 'destroyMahasiswa']);
     Route::get('/angkatan-kelas/{id}/mata-kuliah', [AngkatanKelasController::class, 'mataKuliah']);
+    Route::post('/angkatan-kelas/{id}/mata-kuliah', [AngkatanKelasController::class, 'storeMataKuliah']);
+    Route::post('/angkatan-kelas/{id}/sync-mata-kuliah', [AngkatanKelasController::class, 'syncMataKuliah']);
 
     // --- CRUD Enrollment Mahasiswa Angkatan Kelas ---
     Route::get('/enrollment-kelas', [EnrollmentKelasController::class, 'index']);
@@ -215,6 +231,8 @@ Route::middleware(['auth:api'])->group(function () {
     Route::post('/mata-kuliah-angkatan-kelas', [MataKuliahAngkatanKelasController::class, 'store']);
     Route::get('/mata-kuliah-angkatan-kelas/{id}', [MataKuliahAngkatanKelasController::class, 'show']);
     Route::put('/mata-kuliah-angkatan-kelas/{id}', [MataKuliahAngkatanKelasController::class, 'update']);
+    Route::patch('/mata-kuliah-angkatan-kelas/{id}/dosen', [MataKuliahAngkatanKelasController::class, 'updateDosen']);
+    Route::get('/mata-kuliah-angkatan-kelas/{id}/nilai', [MataKuliahAngkatanKelasController::class, 'nilai']);
     Route::delete('/mata-kuliah-angkatan-kelas/{id}', [MataKuliahAngkatanKelasController::class, 'destroy']);
 
     // --- CRUD Prestasi Mahasiswa ---
