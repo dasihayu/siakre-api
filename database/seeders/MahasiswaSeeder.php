@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Mahasiswa;
+use App\Models\Prodi;
 use Illuminate\Database\Seeder;
 
 class MahasiswaSeeder extends Seeder
@@ -13,6 +14,7 @@ class MahasiswaSeeder extends Seeder
     public function run(): void
     {
         $now = now();
+        $prodiId = Prodi::where('kode_prodi', 'PR01')->value('id') ?? Prodi::query()->value('id');
 
         // Daftar mahasiswa khusus untuk Angkatan 25 Kelas A (4.33.25.0.cc)
         $presetStudents = [
@@ -123,6 +125,32 @@ class MahasiswaSeeder extends Seeder
             'PT Mitrais',
         ];
 
+        $asalSekolahOptions = [
+            'SMA Negeri 1 Semarang',
+            'SMA Negeri 3 Semarang',
+            'SMA Negeri 5 Semarang',
+            'SMK Negeri 7 Semarang',
+            'SMK Negeri 4 Semarang',
+            'SMK Telkom Purwokerto',
+            'SMA Negeri 1 Surakarta',
+            'SMA Negeri 1 Yogyakarta',
+            'SMK Negeri 2 Yogyakarta',
+            'SMA Negeri 1 Kudus',
+            'SMA Negeri 1 Magelang',
+            'SMA Negeri 1 Pekalongan',
+            'SMA Negeri 1 Tegal',
+            'SMK Negeri 1 Kendal',
+            'SMA Negeri 2 Purwokerto',
+            'SMA Negeri 1 Salatiga',
+        ];
+
+        $wnaProfiles = [
+            2023 => ['negara' => 'Malaysia', 'asal_sekolah_pt' => 'SMK Seri Bintang Utara Kuala Lumpur'],
+            2024 => ['negara' => 'Timor Leste', 'asal_sekolah_pt' => 'Escola Secundária Geral 4 de Setembro Dili'],
+            2025 => ['negara' => 'Thailand', 'asal_sekolah_pt' => 'Triam Udom Suksa School Bangkok'],
+            2026 => ['negara' => 'Brunei Darussalam', 'asal_sekolah_pt' => 'Maktab Sains Paduka Seri Begawan Sultan'],
+        ];
+
         $records = [];
         $counter = 0;
 
@@ -191,8 +219,16 @@ class MahasiswaSeeder extends Seeder
                         $jalur = $jalurOptions[$counter % count($jalurOptions)];
                     }
 
+                    $isWna = ! isset($presetStudents[$nim]) && $b === 2 && $cc === 25 && isset($wnaProfiles[$tahunMasuk]);
+                    $kewarganegaraan = $isWna ? 'WNA' : 'WNI';
+                    $negara = $isWna ? $wnaProfiles[$tahunMasuk]['negara'] : 'Indonesia';
+                    $asalSekolah = $isWna
+                        ? $wnaProfiles[$tahunMasuk]['asal_sekolah_pt']
+                        : $asalSekolahOptions[crc32("sekolah_{$nim}") % count($asalSekolahOptions)];
+
                     $records[] = [
                         'nim' => $nim,
+                        'id_prodi' => $prodiId,
                         'nama_mahasiswa' => $nama,
                         'tahun_masuk' => $tahunMasuk,
                         'jenis_pendaftaran' => $jalur,
@@ -201,6 +237,9 @@ class MahasiswaSeeder extends Seeder
                             ? null
                             : (((((int) substr($tanggalKelulusan, 0, 4)) - $tahunMasuk) * 12)
                                 + (int) substr($tanggalKelulusan, 5, 2) - 1),
+                        'kewarganegaraan' => $kewarganegaraan,
+                        'negara' => $negara,
+                        'asal_sekolah_pt' => $asalSekolah,
                         'masa_tunggu_bulan' => $masaTunggu,
                         'tempat_kerja' => $tempatKerja,
                         'sudah_bekerja' => $sudahBekerja,
@@ -218,7 +257,22 @@ class MahasiswaSeeder extends Seeder
             Mahasiswa::upsert(
                 $chunk,
                 ['nim'],
-                ['nama_mahasiswa', 'tahun_masuk', 'jenis_pendaftaran', 'tanggal_kelulusan', 'masa_studi_bulan', 'masa_tunggu_bulan', 'tempat_kerja', 'sudah_bekerja', 'sesuai_bidang', 'updated_at']
+                [
+                    'id_prodi',
+                    'nama_mahasiswa',
+                    'tahun_masuk',
+                    'jenis_pendaftaran',
+                    'tanggal_kelulusan',
+                    'masa_studi_bulan',
+                    'kewarganegaraan',
+                    'negara',
+                    'asal_sekolah_pt',
+                    'masa_tunggu_bulan',
+                    'tempat_kerja',
+                    'sudah_bekerja',
+                    'sesuai_bidang',
+                    'updated_at',
+                ]
             );
         }
     }

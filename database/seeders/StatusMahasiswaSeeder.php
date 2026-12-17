@@ -3,8 +3,10 @@
 namespace Database\Seeders;
 
 use App\Models\EnrollmentKelas;
+use App\Models\Mahasiswa;
 use App\Models\StatusMahasiswa;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class StatusMahasiswaSeeder extends Seeder
 {
@@ -22,6 +24,8 @@ class StatusMahasiswaSeeder extends Seeder
             return;
         }
 
+        Mahasiswa::query()->update(['id_status_terkini' => null]);
+        DB::table('riwayat_status_mahasiswa')->delete();
         StatusMahasiswa::query()->delete();
 
         $now = now();
@@ -88,6 +92,31 @@ class StatusMahasiswaSeeder extends Seeder
 
         foreach (array_chunk($records, 500) as $chunk) {
             StatusMahasiswa::insert($chunk);
+        }
+
+        // Sinkronkan id_status_terkini pada tabel data_mahasiswa
+        $latestStatuses = DB::table('status_mahasiswa as sm')
+            ->join('enrollment_mahasiswa_angkatan_kelas as emak', 'sm.id_enrollment_mahasiswa_angkatan_kelas', '=', 'emak.id')
+            ->join('angkatan_kelas as ak', 'emak.angkatan_kelas_id', '=', 'ak.id')
+            ->join('tahun_akademik as ta', 'ak.tahun_akademik_id', '=', 'ta.id')
+            ->select('emak.id_mahasiswa', 'sm.id as status_id', 'ta.is_active', 'ta.tahun', 'ta.semester')
+            ->orderByDesc('ta.is_active')
+            ->orderByDesc('ta.tahun')
+            ->orderByRaw("CASE WHEN ta.semester = 'Genap' THEN 2 ELSE 1 END DESC")
+            ->orderByDesc('sm.id')
+            ->get();
+
+        $assignedMahasiswa = [];
+        foreach ($latestStatuses as $row) {
+            if (isset($assignedMahasiswa[$row->id_mahasiswa])) {
+                continue;
+            }
+
+            $assignedMahasiswa[$row->id_mahasiswa] = $row->status_id;
+        }
+
+        foreach ($assignedMahasiswa as $mahasiswaId => $statusId) {
+            Mahasiswa::where('id', $mahasiswaId)->update(['id_status_terkini' => $statusId]);
         }
     }
 }

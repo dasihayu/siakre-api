@@ -98,14 +98,60 @@ class MataKuliahSeeder extends Seeder
             return;
         }
 
+        $pilihanCodes = [
+            '432-191-404', // Pemrograman Game
+            '432-191-503', // Sistem Multimedia
+            '432-191-603', // Simulasi dan Pemrograman Robot
+            '432-191-704', // Special Topic in Industrial Informatic
+        ];
+
+        $pureTheoryCodes = [
+            '432-191-101', // Pengantar Teknologi Informasi
+            '432-191-201', // Kalkulus
+            '432-191-203', // Probabilitas dan Statistik
+            '432-191-206', // Agama
+            '432-191-207', // Bahasa Inggris I
+            '432-191-304', // Matematika Diskrit
+            '432-191-403', // Pancasila
+            '432-191-501', // Bahasa Inggris 2
+            '432-191-507', // Kewarganegaraan
+            '432-191-602', // Bahasa Indonesia
+            '432-191-606', // Manajemen Proyek
+            '432-191-607', // Metodologi Penelitian
+            '432-191-608', // Technopreneurship
+            '432-191-702', // Etika Profesi
+        ];
+
         foreach (self::getDaftarMataKuliah() as $item) {
+            $sks = $item['sks'];
+            $kode = $item['kode_mata_kuliah'];
+            $jenis = in_array($kode, $pilihanCodes, true) ? 'Pilihan' : 'Wajib';
+
+            if ($sks >= 6) {
+                $sksTeori = 0;
+                $sksPraktik = $sks;
+            } elseif (in_array($kode, $pureTheoryCodes, true)) {
+                $sksTeori = $sks;
+                $sksPraktik = 0;
+            } elseif ($sks === 3) {
+                $sksTeori = 1;
+                $sksPraktik = 2;
+            } else {
+                $sksTeori = 1;
+                $sksPraktik = max(0, $sks - 1);
+            }
+
             MataKuliah::updateOrCreate(
-                ['kode_mata_kuliah' => $item['kode_mata_kuliah']],
+                ['kode_mata_kuliah' => $kode],
                 [
                     'id_kurikulum' => $kurikulum->id,
-                    'kode_mata_kuliah' => $item['kode_mata_kuliah'],
+                    'kode_mata_kuliah' => $kode,
                     'nama_mata_kuliah' => $item['nama_mata_kuliah'],
-                    'sks' => $item['sks'],
+                    'sks' => $sks,
+                    'semester' => $item['semester'],
+                    'jenis' => $jenis,
+                    'sks_teori' => $sksTeori,
+                    'sks_praktik' => $sksPraktik,
                 ]
             );
         }

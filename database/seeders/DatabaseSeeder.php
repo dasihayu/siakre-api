@@ -23,7 +23,10 @@ class DatabaseSeeder extends Seeder
             AnggotaUppsSeeder::class,
             KurikulumSeeder::class,
             CplSeeder::class,
+            IndikatorLamSeeder::class,
+            CplIndikatorSeeder::class,
             MataKuliahSeeder::class,
+            RpsSeeder::class,
             MataKuliahCplSeeder::class,
             AngkatanSeeder::class,
             KelasSeeder::class,
@@ -32,13 +35,16 @@ class DatabaseSeeder extends Seeder
             MahasiswaSeeder::class,
             EnrollmentKelasSeeder::class,
             StatusMahasiswaSeeder::class,
+            RiwayatStatusMahasiswaSeeder::class,
             KegiatanMahasiswaSeeder::class,
+            EvidenceKegiatanMahasiswaSeeder::class,
+            JenisPrestasiSeeder::class,
             PrestasiMahasiswaSeeder::class,
             EvidencePrestasiMahasiswaSeeder::class,
-            JenisPrestasiSeeder::class,
             EnrollmentMataKuliahSeeder::class,
             MataKuliahAngkatanKelasSeeder::class,
             NilaiMahasiswaSeeder::class,
+            EvidenceIndikatorSeeder::class,
         ]);
     }
 }

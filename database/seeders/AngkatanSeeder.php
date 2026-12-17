@@ -12,12 +12,25 @@ class AngkatanSeeder extends Seeder
      */
     public function run(): void
     {
-        $years = [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+        $cohorts = [
+            2018 => 245,
+            2019 => 260,
+            2020 => 278,
+            2021 => 295,
+            2022 => 310,
+            2023 => 328,
+            2024 => 342,
+            2025 => 355,
+            2026 => 370,
+        ];
 
-        foreach ($years as $year) {
+        foreach ($cohorts as $year => $jumlahPendaftar) {
             Angkatan::updateOrCreate(
                 ['angkatan' => $year],
-                ['angkatan' => $year]
+                [
+                    'angkatan' => $year,
+                    'jumlah_pendaftar' => $jumlahPendaftar,
+                ]
             );
         }
     }
