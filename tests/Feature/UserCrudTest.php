@@ -11,16 +11,44 @@ beforeEach(function () {
     $this->seed(RoleAndPermissionSeeder::class);
 });
 
-test('administrator can list users with pagination and standard response format', function () {
+test('administrator can list all users by default with standard response format', function () {
     /** @var User $admin */
     $admin = User::factory()->create(['role' => UserRole::ADMINISTRATOR]);
     $admin->assignRole(UserRole::ADMINISTRATOR->value);
     $token = auth('api')->login($admin);
 
-    User::factory()->count(5)->create();
+    User::factory()->count(12)->create();
 
     $response = $this->withHeader('Authorization', "Bearer {$token}")
         ->getJson('/api/users');
+
+    $response->assertStatus(200)
+        ->assertJsonStructure([
+            'success',
+            'code',
+            'message',
+            'data' => [
+                '*' => ['id', 'nama', 'email', 'role', 'created_at', 'updated_at'],
+            ],
+        ])
+        ->assertJsonCount(13, 'data')
+        ->assertJsonMissingPath('pagination')
+        ->assertJson([
+            'success' => true,
+            'code' => 200,
+        ]);
+});
+
+test('administrator can paginate users using length query parameter', function () {
+    /** @var User $admin */
+    $admin = User::factory()->create(['role' => UserRole::ADMINISTRATOR]);
+    $admin->assignRole(UserRole::ADMINISTRATOR->value);
+    $token = auth('api')->login($admin);
+
+    User::factory()->count(12)->create();
+
+    $response = $this->withHeader('Authorization', "Bearer {$token}")
+        ->getJson('/api/users?length=10');
 
     $response->assertStatus(200)
         ->assertJsonStructure([
@@ -39,9 +67,50 @@ test('administrator can list users with pagination and standard response format'
                 'prev_page_url',
             ],
         ])
+        ->assertJsonCount(10, 'data')
         ->assertJson([
             'success' => true,
             'code' => 200,
+            'pagination' => [
+                'total' => 13,
+                'per_page' => 10,
+                'current_page' => 1,
+                'last_page' => 2,
+            ],
+        ]);
+});
+
+test('administrator can filter users by role and combine with length pagination', function () {
+    /** @var User $admin */
+    $admin = User::factory()->create(['role' => UserRole::ADMINISTRATOR]);
+    $admin->assignRole(UserRole::ADMINISTRATOR->value);
+    $token = auth('api')->login($admin);
+
+    User::factory()->count(3)->create(['role' => UserRole::DOSEN]);
+    User::factory()->count(2)->create(['role' => UserRole::KAPRODI]);
+
+    $allDosenResponse = $this->withHeader('Authorization', "Bearer {$token}")
+        ->getJson('/api/users?role=DOSEN');
+
+    $allDosenResponse->assertStatus(200)
+        ->assertJsonCount(3, 'data')
+        ->assertJsonMissingPath('pagination');
+
+    foreach ($allDosenResponse->json('data') as $user) {
+        expect($user['role'])->toBe(UserRole::DOSEN->value);
+    }
+
+    $lowercaseResponse = $this->withHeader('Authorization', "Bearer {$token}")
+        ->getJson('/api/users?role=dosen&length=2');
+
+    $lowercaseResponse->assertStatus(200)
+        ->assertJsonCount(2, 'data')
+        ->assertJson([
+            'pagination' => [
+                'total' => 3,
+                'per_page' => 2,
+                'last_page' => 2,
+            ],
         ]);
 });
 

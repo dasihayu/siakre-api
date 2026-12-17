@@ -21,7 +21,7 @@ class UserController extends Controller
         $query = User::query();
 
         if ($request->filled('role')) {
-            $query->where('role', $request->role);
+            $query->where('role', strtoupper(trim((string) $request->query('role'))));
         }
 
         if ($request->filled('search')) {
@@ -32,8 +32,14 @@ class UserController extends Controller
             });
         }
 
-        $perPage = (int) $request->query('per_page', 10);
-        $users = $query->latest()->paginate($perPage > 0 ? $perPage : 10);
+        $query->latest();
+
+        if ($request->filled('length') || $request->filled('per_page') || $request->filled('page')) {
+            $perPage = (int) ($request->query('length') ?? $request->query('per_page', 10));
+            $users = $query->paginate($perPage > 0 ? $perPage : 10)->withQueryString();
+        } else {
+            $users = $query->get();
+        }
 
         return ApiResponse::success(
             UserResource::collection($users),
